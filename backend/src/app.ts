@@ -7,9 +7,12 @@ import { requireAuth } from './http/middleware/authorize.js';
 import { createErrorHandler, notFoundHandler } from './http/middleware/errorHandler.js';
 import { createRequestLogger } from './http/middleware/requestLogger.js';
 import { AuthController } from './http/controllers/authController.js';
+import { EventController } from './http/controllers/eventController.js';
 import { createAuthRouter } from './http/routes/authRouter.js';
+import { createEventRouter } from './http/routes/eventRouter.js';
 import { createHealthRouter, type DbHealthProbe } from './http/routes/healthRouter.js';
 import type { AuthService } from './services/authService.js';
+import type { EventService } from './services/eventService.js';
 
 export type { DbHealthProbe };
 
@@ -19,6 +22,7 @@ export interface AppDependencies {
   corsOrigin: string;
   logger?: Logger;
   authService?: AuthService;
+  eventService?: EventService;
   authRateLimitMax?: number;
 }
 
@@ -52,6 +56,13 @@ export function createApp(deps: AppDependencies): Express {
         deps.authRateLimitMax,
       ),
     );
+
+    if (deps.eventService) {
+      app.use(
+        '/api/events',
+        createEventRouter(new EventController(deps.eventService), requireAuth(deps.authService)),
+      );
+    }
   }
 
   app.use(notFoundHandler);

@@ -8,6 +8,13 @@
       "when": 1797164096589,
       "tag": "0000_rapid_stature",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1797166971390,
+      "tag": "0001_shiny_king_bedlam",
+      "breakpoints": true
     }
   ]
 }

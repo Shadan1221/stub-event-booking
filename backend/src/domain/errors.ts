@@ -42,6 +42,18 @@ export class UnauthorizedError extends AppError {
   }
 }
 
+export class ForbiddenError extends AppError {
+  constructor(message = 'Insufficient permissions') {
+    super(403, 'FORBIDDEN', message);
+  }
+}
+
+export class EventCodeTakenError extends ConflictError {
+  constructor(code: string) {
+    super('EVENT_CODE_TAKEN', `An event with code ${code} already exists`);
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = 'Resource not found', code = 'NOT_FOUND') {
     super(404, code, message);

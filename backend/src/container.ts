@@ -8,9 +8,11 @@ import { createLogger } from './config/logger.js';
 import { createDrizzleDb } from './db/drizzle.js';
 import { createDbPool, PgHealthProbe } from './db/pool.js';
 import { SystemClock } from './domain/clock.js';
+import { PgEventRepository } from './repositories/pgEventRepository.js';
 import { PgUserRepository } from './repositories/pgUserRepository.js';
 import { Argon2PasswordHasher } from './services/argon2PasswordHasher.js';
 import { AuthService } from './services/authService.js';
+import { EventService } from './services/eventService.js';
 import { JwtTokenService } from './services/jwtTokenService.js';
 
 export interface AppContainer {
@@ -37,6 +39,8 @@ export function buildContainer(env: EnvConfig): AppContainer {
     env.JWT_EXPIRES_IN as NonNullable<SignOptions['expiresIn']>,
   );
   const authService = new AuthService(userRepository, passwordHasher, tokenService);
+  const eventRepository = new PgEventRepository(db);
+  const eventService = new EventService(eventRepository, clock);
 
   const app = createApp({
     clock,
@@ -44,6 +48,7 @@ export function buildContainer(env: EnvConfig): AppContainer {
     corsOrigin: env.CORS_ORIGIN,
     logger,
     authService,
+    eventService,
   });
 
   return {
