@@ -3,6 +3,7 @@ import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
 import type { Clock } from './domain/clock.js';
+import { requireAuth } from './http/middleware/authorize.js';
 import { createErrorHandler, notFoundHandler } from './http/middleware/errorHandler.js';
 import { createRequestLogger } from './http/middleware/requestLogger.js';
 import { AuthController } from './http/controllers/authController.js';
@@ -45,7 +46,11 @@ export function createApp(deps: AppDependencies): Express {
   if (deps.authService) {
     app.use(
       '/api/auth',
-      createAuthRouter(new AuthController(deps.authService), deps.authRateLimitMax),
+      createAuthRouter(
+        new AuthController(deps.authService),
+        requireAuth(deps.authService),
+        deps.authRateLimitMax,
+      ),
     );
   }
 

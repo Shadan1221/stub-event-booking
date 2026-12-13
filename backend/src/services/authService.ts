@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { EmailTakenError } from '../domain/errors.js';
+import { EmailTakenError, InvalidCredentialsError, UnauthorizedError } from '../domain/errors.js';
 import { toPublicUser, type PublicUser } from '../domain/user.js';
 import { parseOrThrow } from '../domain/validation.js';
 import type { UserRepository } from '../repositories/userRepository.js';
@@ -12,6 +12,11 @@ const registerSchema = z.object({
     .string()
     .min(8, 'Password must be at least 8 characters')
     .max(128, 'Password is too long'),
+});
+
+const loginSchema = z.object({
+  email: registerSchema.shape.email,
+  password: z.string().min(1).max(128),
 });
 
 export interface RegisterInput {
@@ -65,5 +70,34 @@ export class AuthService {
       token,
       user: toPublicUser(created),
     };
+  }
+
+  async login(input: unknown): Promise<AuthResult> {
+    const { email, password } = parseOrThrow(loginSchema, input, 'Invalid login payload');
+    const user = await this.userRepository.findByEmail(email);
+    if (!user) {
+      // Keep the password hashing cost on both credential-failure paths.
+      await this.passwordHasher.hash(password);
+      throw new InvalidCredentialsError();
+    }
+    if (!(await this.passwordHasher.verify(user.passwordHash, password))) {
+      throw new InvalidCredentialsError();
+    }
+    return {
+      token: this.tokenService.sign({ sub: user.id, role: user.role }),
+      user: toPublicUser(user),
+    };
+  }
+
+  async authenticate(token: string): Promise<PublicUser> {
+    let userId: string;
+    try {
+      userId = this.tokenService.verify(token).sub;
+    } catch {
+      throw new UnauthorizedError();
+    }
+    const user = await this.userRepository.findById(userId);
+    if (!user) throw new UnauthorizedError();
+    return toPublicUser(user);
   }
 }

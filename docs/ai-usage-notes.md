@@ -50,3 +50,7 @@ This file tracks per-phase and per-slice factual collaboration notes (what the A
 OpenAI Codex compared the assignment and handoff with the tracked source, migrations, tests, workflow, README and local history. It drafted `implementation_plan.md`, including a change in slice order so event editing and deletion can be tested with persisted bookings. The developer requested a submission-readiness review and an original interface.
 
 Codex wrote the RED integration tests and the two middleware stubs. The tests use the dedicated PostgreSQL database, the existing password and token adapters, and a test-only admin route. The original backend baseline passed all 20 tests with 100% coverage of the configured domain and service files. With the new tests, Vitest reported 9 failed and 20 passed. The absent login and profile routes returned 404, and the protected test route returned 501. Commit and implementation review are pending.
+
+The developer approved the RED co-author trailer and requested a push to GitHub. Codex verified the trailer and the remote `main` commit (`2fb3ac6`).
+
+For GREEN, Codex implemented login, bearer authentication, role checks and the profile endpoint. Role checks use the current database record. Registration and login share the credential-attempt limit. On the dedicated test database, all 29 backend tests passed. Coverage for the configured domain and service files was 98.21% statements, 93.75% branches, 100% functions and 100% lines. Backend lint, typecheck and build also passed.

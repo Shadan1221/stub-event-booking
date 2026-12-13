@@ -1,17 +1,33 @@
-import type { RequestHandler } from 'express';
-import { AppError } from '../../domain/errors.js';
-import type { UserRole } from '../../domain/user.js';
+import type { Request, RequestHandler } from 'express';
+import { AppError, UnauthorizedError } from '../../domain/errors.js';
+import type { PublicUser, UserRole } from '../../domain/user.js';
 import type { AuthService } from '../../services/authService.js';
 
-// RED checkpoint: keep protected handlers closed until the session tests pass.
-export function requireAuth(_authService: AuthService): RequestHandler {
-  return (_req, _res, next) => {
-    next(new AppError(501, 'NOT_IMPLEMENTED', 'Authentication pending'));
+declare module 'express-serve-static-core' {
+  interface Request {
+    user?: PublicUser;
+  }
+}
+
+export function authenticatedUser(req: Request): PublicUser {
+  if (!req.user) throw new UnauthorizedError();
+  return req.user;
+}
+
+export function requireAuth(authService: AuthService): RequestHandler {
+  return async (req, _res, next) => {
+    const token = /^Bearer +([^\s]+)$/i.exec(req.get('Authorization') ?? '')?.[1];
+    if (!token) throw new UnauthorizedError();
+    req.user = await authService.authenticate(token);
+    next();
   };
 }
 
-export function requireRole(_role: UserRole): RequestHandler {
-  return (_req, _res, next) => {
-    next(new AppError(501, 'NOT_IMPLEMENTED', 'Role check pending'));
+export function requireRole(role: UserRole): RequestHandler {
+  return (req, _res, next) => {
+    if (authenticatedUser(req).role !== role) {
+      throw new AppError(403, 'FORBIDDEN', 'Insufficient permissions');
+    }
+    next();
   };
 }

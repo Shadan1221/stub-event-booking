@@ -1,8 +1,12 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { rateLimit } from 'express-rate-limit';
 import type { AuthController } from '../controllers/authController.js';
 
-export function createAuthRouter(controller: AuthController, rateLimitMax = 30): Router {
+export function createAuthRouter(
+  controller: AuthController,
+  authenticate: RequestHandler,
+  rateLimitMax = 30,
+): Router {
   const router = Router();
   const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -19,7 +23,8 @@ export function createAuthRouter(controller: AuthController, rateLimitMax = 30):
     },
   });
 
-  router.use(authLimiter);
-  router.post('/register', controller.register);
+  router.post('/register', authLimiter, controller.register);
+  router.post('/login', authLimiter, controller.login);
+  router.get('/me', authenticate, controller.me);
   return router;
 }
