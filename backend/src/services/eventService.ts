@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import type { Clock } from '../domain/clock.js';
 import { EventCodeTakenError, ValidationError } from '../domain/errors.js';
-import { normalizeEventCode, toEventDto, type EventDto } from '../domain/event.js';
+import { normalizeEventCode, toEventDto, type Event, type EventDto } from '../domain/event.js';
 import { parseOrThrow } from '../domain/validation.js';
 import type { EventListResult, EventRepository } from '../repositories/eventRepository.js';
 
@@ -20,7 +20,7 @@ const createEventSchema = z.object({
   seatsAvailable: z.number().int().min(0),
 });
 
-const listUpcomingQuerySchema = z.object({
+const paginationSortSchema = z.object({
   page: z.coerce.number().int().min(1).default(1),
   limit: z.coerce.number().int().min(1).max(100).default(12),
   sort: z
@@ -62,18 +62,28 @@ export class EventService {
    */
   async listUpcoming(query: unknown): Promise<EventListResult> {
     const { page, limit, sort } = parseOrThrow(
-      listUpcomingQuerySchema,
+      paginationSortSchema,
       query,
       'Invalid pagination or sort parameters',
     );
     const now = this.clock.now();
-    const { items, total } = await this.eventRepository.listUpcoming({
+    const result = await this.eventRepository.listUpcoming({
       now,
       page,
       limit,
       sort,
     });
 
+    return this.toPaginatedResponse(result.items, result.total, page, limit, now);
+  }
+
+  private toPaginatedResponse(
+    items: readonly Event[],
+    total: number,
+    page: number,
+    limit: number,
+    now: Date,
+  ): EventListResult {
     return {
       items: items.map((event) => toEventDto(event, now)),
       total,

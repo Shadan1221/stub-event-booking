@@ -66,3 +66,11 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
   - `[GREEN]`: `EventService.create` (Zod `z.iso.datetime`, normalized lifetime-unique code, `Clock` future-start guard), `PgEventRepository.create` (23505 -> `409`), and `ADMIN` router wiring.
   - `[REFACTOR]`: Extracted shared `isPgUniqueViolation` (`pgErrors.ts`), switched `requireRole` to `ForbiddenError`, and covered `toEventDto` started-event projection.
 - **Developer reviewed / changed**: Directed completing the full platform end-to-end with mixed AI co-author trailers and developer-only commits; lifetime code uniqueness and direct DTO projection locked in.
+
+## Phase 2 — Slice 4 (`GET /api/events`)
+
+- **AI generated (Antigravity)**:
+  - `[RED]`: `listUpcoming` repository/service/controller stubs, 3 unit specs (`eventList.test.ts`), and 2 Postgres integration specs (`tests/integration/eventList.test.ts`).
+  - `[GREEN]`: Drizzle upcoming/non-deleted query with `count()`, sorting, and pagination.
+  - `[REFACTOR]`: Extracted shared `paginationSortSchema` and `toPaginatedResponse` helper for reuse in Slice 5 search; verified 44/44 tests at 100% domain/service coverage.
+- **Developer reviewed / changed**: Verified pagination contract (`items`, `total`, `page`, `limit`).
