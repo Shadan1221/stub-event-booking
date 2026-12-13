@@ -5,6 +5,10 @@ export interface ErrorLogger {
   error(obj: Record<string, unknown>, msg?: string): void;
 }
 
+function isMalformedJsonError(err: unknown): boolean {
+  return err instanceof SyntaxError && 'status' in err && err.status === 400 && 'body' in err;
+}
+
 export const notFoundHandler: RequestHandler = (req, _res, next) => {
   next(new NotFoundError(`Route ${req.method} ${req.originalUrl} not found`));
 };
@@ -17,6 +21,16 @@ export function createErrorHandler(logger?: ErrorLogger): ErrorRequestHandler {
           code: err.code,
           message: err.message,
           ...(err.details !== undefined ? { details: err.details } : {}),
+        },
+      });
+      return;
+    }
+
+    if (isMalformedJsonError(err)) {
+      res.status(400).json({
+        error: {
+          code: 'VALIDATION_ERROR',
+          message: 'Malformed JSON request body',
         },
       });
       return;

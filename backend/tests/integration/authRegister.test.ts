@@ -113,4 +113,45 @@ describe('POST /api/auth/register (Postgres integration)', () => {
       },
     });
   });
+
+  it('returns 400 VALIDATION_ERROR on malformed JSON and 429 RATE_LIMITED when exceeding auth limit', async () => {
+    if (!ctx) {
+      throw new Error('Test DB not initialized');
+    }
+    const userRepo = new PgUserRepository(ctx.db);
+    const authService = new AuthService(
+      userRepo,
+      new Argon2PasswordHasher(),
+      new JwtTokenService(testJwtSecret, '1h'),
+    );
+    const app = createApp({
+      clock: fixedClock,
+      dbProbe: new PgHealthProbe(ctx.pool),
+      corsOrigin: 'http://localhost:5173',
+      authService,
+      authRateLimitMax: 2,
+    });
+
+    const malformedRes = await request(app)
+      .post('/api/auth/register')
+      .set('Content-Type', 'application/json')
+      .send('{"name": ');
+    expect(malformedRes.status).toBe(400);
+    expect(malformedRes.body).toEqual({
+      error: {
+        code: 'VALIDATION_ERROR',
+        message: 'Malformed JSON request body',
+      },
+    });
+
+    await request(app).post('/api/auth/register').send({ name: '' });
+    await request(app).post('/api/auth/register').send({ name: '' });
+    const limitedRes = await request(app).post('/api/auth/register').send({ name: '' });
+    expect(limitedRes.status).toBe(429);
+    expect(limitedRes.body).toMatchObject({
+      error: {
+        code: 'RATE_LIMITED',
+      },
+    });
+  });
 });

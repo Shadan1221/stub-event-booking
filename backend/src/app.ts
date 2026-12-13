@@ -18,6 +18,7 @@ export interface AppDependencies {
   corsOrigin: string;
   logger?: Logger;
   authService?: AuthService;
+  authRateLimitMax?: number;
 }
 
 export function createApp(deps: AppDependencies): Express {
@@ -42,7 +43,10 @@ export function createApp(deps: AppDependencies): Express {
   app.use('/api', createHealthRouter(deps.clock, deps.dbProbe));
 
   if (deps.authService) {
-    app.use('/api/auth', createAuthRouter(new AuthController(deps.authService)));
+    app.use(
+      '/api/auth',
+      createAuthRouter(new AuthController(deps.authService), deps.authRateLimitMax),
+    );
   }
 
   app.use(notFoundHandler);

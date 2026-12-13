@@ -1,6 +1,7 @@
 import { z } from 'zod';
-import { EmailTakenError, ValidationError } from '../domain/errors.js';
+import { EmailTakenError } from '../domain/errors.js';
 import { toPublicUser, type PublicUser } from '../domain/user.js';
+import { parseOrThrow } from '../domain/validation.js';
 import type { UserRepository } from '../repositories/userRepository.js';
 import type { PasswordHasher, TokenService } from './ports.js';
 
@@ -25,6 +26,9 @@ export interface AuthResult {
   user: PublicUser;
 }
 
+/**
+ * Handles authentication use cases while enforcing domain security invariants.
+ */
 export class AuthService {
   constructor(
     private readonly userRepository: UserRepository,
@@ -33,15 +37,16 @@ export class AuthService {
   ) {}
 
   /**
-   * Registers a new attendee account with role strictly forced to USER.
+   * Registers a new attendee account.
+   * Role is strictly forced to USER regardless of any caller-supplied role field.
    */
   async register(input: unknown): Promise<AuthResult> {
-    const parsed = registerSchema.safeParse(input);
-    if (!parsed.success) {
-      throw new ValidationError('Invalid registration payload', z.treeifyError(parsed.error));
-    }
+    const { name, email, password } = parseOrThrow(
+      registerSchema,
+      input,
+      'Invalid registration payload',
+    );
 
-    const { name, email, password } = parsed.data;
     const existing = await this.userRepository.findByEmail(email);
     if (existing) {
       throw new EmailTakenError(email);

@@ -39,6 +39,7 @@ This file tracks per-phase and per-slice factual collaboration notes (what the A
 - **AI generated**:
   - `[RED]`: `users` Drizzle schema + migration (`0000_rapid_stature.sql`), `UserRepository` / `PasswordHasher` / `TokenService` ports, `AuthService` / `AuthController` / `PgUserRepository` stubs, 4 unit specs (`authRegister.test.ts`), and 2 PostgreSQL integration specs (`tests/integration/authRegister.test.ts`).
   - `[GREEN]`: `Argon2PasswordHasher`, `JwtTokenService` (Zod-verified JWT claims), Zod-validated `AuthService.register` forcing `role: 'USER'`, `PgUserRepository` mapping SQLSTATE `23505` to `409 EMAIL_TAKEN`, and rate-limited `authRouter`.
+  - `[REFACTOR]`: Extracted shared `parseOrThrow` Zod helper (`domain/validation.ts`), added malformed JSON `400` mapping in `errorHandler`, wired configurable `authRateLimitMax` with `429` integration coverage, and added TSDoc on `AuthService`.
 - **Caught & fixed**:
   - Zod 4 deprecations (`z.email()`, `z.treeifyError`), `express-rate-limit` v8 `limit` option, and `JwtPayload` index signature `any` leak fixed via Zod claim parsing.
   - Located Docker Desktop CLI under `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin` and started `stub-postgres`.
