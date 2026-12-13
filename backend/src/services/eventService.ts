@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import type { Clock } from '../domain/clock.js';
-import { AppError, EventCodeTakenError, ValidationError } from '../domain/errors.js';
+import { EventCodeTakenError, ForbiddenError, ValidationError } from '../domain/errors.js';
 import { normalizeEventCode, toEventDto, type Event, type EventDto } from '../domain/event.js';
 import type { UserRole } from '../domain/user.js';
 import { parseOrThrow } from '../domain/validation.js';
@@ -27,6 +27,48 @@ const paginationSortSchema = z.object({
   sort: z
     .enum(['startsAt:asc', 'startsAt:desc', 'price:asc', 'price:desc'])
     .default('startsAt:asc'),
+});
+
+const emptyToUndefined = (val: unknown): unknown => {
+  if (typeof val === 'string' && val.trim() === '') {
+    return undefined;
+  }
+  return val;
+};
+
+const optionalTextFilter = z.preprocess(emptyToUndefined, z.string().trim().min(1).optional());
+const optionalPriceFilter = z.preprocess(
+  emptyToUndefined,
+  z.coerce.number().int().min(0).optional(),
+);
+const optionalDateFilter = z.preprocess(
+  emptyToUndefined,
+  z.iso
+    .datetime({ offset: true })
+    .transform((iso) => new Date(iso))
+    .optional(),
+);
+
+const searchEventsSchema = paginationSortSchema.extend({
+  name: optionalTextFilter,
+  venue: optionalTextFilter,
+  category: z.preprocess(
+    emptyToUndefined,
+    z.enum(['concert', 'conference', 'sports', 'theatre']).optional(),
+  ),
+  from: optionalDateFilter,
+  to: optionalDateFilter,
+  minPrice: optionalPriceFilter,
+  maxPrice: optionalPriceFilter,
+  includePast: z.preprocess(
+    (val) =>
+      val === 'true' || val === true
+        ? true
+        : val === 'false' || val === false || val === undefined || val === ''
+          ? false
+          : val,
+    z.boolean(),
+  ),
 });
 
 /**
@@ -78,8 +120,33 @@ export class EventService {
     return this.toPaginatedResponse(result.items, result.total, page, limit, now);
   }
 
-  search(_query: unknown, _requesterRole: UserRole): Promise<EventListResult> {
-    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'Search events not implemented'));
+  /**
+   * Searches events using optional filters, validating ranges and admin-only includePast access.
+   */
+  async search(query: unknown, requesterRole: UserRole): Promise<EventListResult> {
+    const parsed = parseOrThrow(searchEventsSchema, query, 'Invalid search parameters');
+
+    if (parsed.includePast && requesterRole !== 'ADMIN') {
+      throw new ForbiddenError('Only admins can search past events');
+    }
+    if (parsed.from && parsed.to && parsed.from.getTime() > parsed.to.getTime()) {
+      throw new ValidationError('Start of date range must not exceed end of date range');
+    }
+    if (
+      parsed.minPrice !== undefined &&
+      parsed.maxPrice !== undefined &&
+      parsed.minPrice > parsed.maxPrice
+    ) {
+      throw new ValidationError('Minimum price must not exceed maximum price');
+    }
+
+    const now = this.clock.now();
+    const result = await this.eventRepository.searchEvents({
+      ...parsed,
+      now,
+    });
+
+    return this.toPaginatedResponse(result.items, result.total, parsed.page, parsed.limit, now);
   }
 
   private toPaginatedResponse(

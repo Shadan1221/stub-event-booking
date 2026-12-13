@@ -1,7 +1,7 @@
-import { and, asc, count, desc, eq, gt, isNull } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, isNull, lte, type SQL } from 'drizzle-orm';
 import type { AppDatabase } from '../db/drizzle.js';
 import { events } from '../db/schema.js';
-import { AppError, EventCodeTakenError } from '../domain/errors.js';
+import { EventCodeTakenError } from '../domain/errors.js';
 import type { Event } from '../domain/event.js';
 import type {
   CreateEventInput,
@@ -12,6 +12,10 @@ import type {
   SearchEventsOptions,
 } from './eventRepository.js';
 import { isPgUniqueViolation } from './pgErrors.js';
+
+function escapeIlike(term: string): string {
+  return term.replace(/[\\%_]/g, '\\$&');
+}
 
 function eventOrderBy(sort: EventSort) {
   switch (sort) {
@@ -36,26 +40,38 @@ export class PgEventRepository implements EventRepository {
 
   async listUpcoming(options: ListUpcomingOptions): Promise<PaginatedEvents> {
     const whereClause = and(isNull(events.deletedAt), gt(events.startsAt, options.now));
-    const offset = (options.page - 1) * options.limit;
-
-    const [countRow] = await this.db.select({ total: count() }).from(events).where(whereClause);
-
-    const items = await this.db
-      .select()
-      .from(events)
-      .where(whereClause)
-      .orderBy(...eventOrderBy(options.sort))
-      .limit(options.limit)
-      .offset(offset);
-
-    return {
-      items,
-      total: countRow?.total ?? 0,
-    };
+    return this.queryPaged(whereClause, options);
   }
 
-  searchEvents(_options: SearchEventsOptions): Promise<PaginatedEvents> {
-    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'Search events not implemented'));
+  async searchEvents(options: SearchEventsOptions): Promise<PaginatedEvents> {
+    const conditions: SQL[] = [isNull(events.deletedAt)];
+
+    if (!options.includePast) {
+      conditions.push(gt(events.startsAt, options.now));
+    }
+    if (options.name) {
+      conditions.push(ilike(events.name, `%${escapeIlike(options.name)}%`));
+    }
+    if (options.venue) {
+      conditions.push(ilike(events.venue, `%${escapeIlike(options.venue)}%`));
+    }
+    if (options.category) {
+      conditions.push(eq(events.category, options.category));
+    }
+    if (options.from) {
+      conditions.push(gte(events.startsAt, options.from));
+    }
+    if (options.to) {
+      conditions.push(lte(events.startsAt, options.to));
+    }
+    if (options.minPrice !== undefined) {
+      conditions.push(gte(events.ticketPricePaise, options.minPrice));
+    }
+    if (options.maxPrice !== undefined) {
+      conditions.push(lte(events.ticketPricePaise, options.maxPrice));
+    }
+
+    return this.queryPaged(and(...conditions), options);
   }
 
   async create(input: CreateEventInput): Promise<Event> {
@@ -83,5 +99,26 @@ export class PgEventRepository implements EventRepository {
       }
       throw err;
     }
+  }
+
+  private async queryPaged(
+    whereClause: SQL | undefined,
+    options: ListUpcomingOptions,
+  ): Promise<PaginatedEvents> {
+    const offset = (options.page - 1) * options.limit;
+    const [countRow] = await this.db.select({ total: count() }).from(events).where(whereClause);
+
+    const items = await this.db
+      .select()
+      .from(events)
+      .where(whereClause)
+      .orderBy(...eventOrderBy(options.sort))
+      .limit(options.limit)
+      .offset(offset);
+
+    return {
+      items,
+      total: countRow?.total ?? 0,
+    };
   }
 }
