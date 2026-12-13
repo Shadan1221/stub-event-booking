@@ -13,6 +13,18 @@ import type {
 
 type DbTransaction = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 
+const bookingEventSummaryColumns = {
+  id: events.id,
+  code: events.code,
+  name: events.name,
+  venue: events.venue,
+  category: events.category,
+  startsAt: events.startsAt,
+  ticketPricePaise: events.ticketPricePaise,
+  seatsAvailable: events.seatsAvailable,
+  deletedAt: events.deletedAt,
+};
+
 export class PgBookingRepository implements BookingRepository {
   constructor(private readonly db: AppDatabase) {}
 
@@ -76,17 +88,7 @@ export class PgBookingRepository implements BookingRepository {
     const rows = await this.db
       .select({
         booking: bookings,
-        event: {
-          id: events.id,
-          code: events.code,
-          name: events.name,
-          venue: events.venue,
-          category: events.category,
-          startsAt: events.startsAt,
-          ticketPricePaise: events.ticketPricePaise,
-          seatsAvailable: events.seatsAvailable,
-          deletedAt: events.deletedAt,
-        },
+        event: bookingEventSummaryColumns,
       })
       .from(bookings)
       .innerJoin(events, eq(bookings.eventId, events.id))
@@ -106,17 +108,7 @@ export class PgBookingRepository implements BookingRepository {
       const [row] = await tx
         .select({
           booking: bookings,
-          event: {
-            id: events.id,
-            code: events.code,
-            name: events.name,
-            venue: events.venue,
-            category: events.category,
-            startsAt: events.startsAt,
-            ticketPricePaise: events.ticketPricePaise,
-            seatsAvailable: events.seatsAvailable,
-            deletedAt: events.deletedAt,
-          },
+          event: bookingEventSummaryColumns,
         })
         .from(bookings)
         .innerJoin(events, eq(bookings.eventId, events.id))
@@ -163,17 +155,7 @@ export class PgBookingRepository implements BookingRepository {
           updatedAt: input.now,
         })
         .where(eq(events.id, updatedBooking.eventId))
-        .returning({
-          id: events.id,
-          code: events.code,
-          name: events.name,
-          venue: events.venue,
-          category: events.category,
-          startsAt: events.startsAt,
-          ticketPricePaise: events.ticketPricePaise,
-          seatsAvailable: events.seatsAvailable,
-          deletedAt: events.deletedAt,
-        });
+        .returning(bookingEventSummaryColumns);
 
       if (!updatedEvent) {
         throw new Error('Failed to restore seats on cancelled booking');

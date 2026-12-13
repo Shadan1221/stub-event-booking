@@ -119,3 +119,10 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
   - `[RED]`: Added `BookingRepository.listByUser`, `createBookingRouter`, `BookingController.listMine`, and unit + Postgres integration tests (`bookingListMine.test.ts`).
   - `[GREEN]`: Implemented `PgBookingRepository.listByUser` (`innerJoin` preserving deleted events, `bookedAt DESC, id DESC`) and `BookingService.listMyBookings`.
 - **Developer reviewed / changed**: Extracted `createPaginationSchema` in `validation.ts` (`[REFACTOR]`) and verified owner isolation with developer-only refactor attribution.
+
+## Phase 2 — Slice 11 (`POST /api/bookings/:id/cancel`)
+
+- **AI generated (Antigravity)**:
+  - `[RED]`: Added `BookingNotFoundError`, `BookingAlreadyCancelledError`, `cancelAtomic` repository interface, controller/router wiring, and unit + Postgres integration suites (`bookingCancel.test.ts`).
+  - `[GREEN]`: Implemented conditional transactional flip + atomic seat restoration in `PgBookingRepository.cancelAtomic` and domain mapping in `BookingService.cancel`.
+- **Developer reviewed / changed**: Extracted shared `bookingEventSummaryColumns` projection in `PgBookingRepository` (`[REFACTOR]`) and kept developer-only attribution on the refactor commit.
