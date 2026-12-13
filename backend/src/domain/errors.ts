@@ -12,9 +12,21 @@ export class AppError extends Error {
   }
 }
 
+export class ValidationError extends AppError {
+  constructor(message = 'Validation failed', details?: unknown) {
+    super(400, 'VALIDATION_ERROR', message, details);
+  }
+}
+
 export class ConflictError extends AppError {
   constructor(code: string, message: string, details?: unknown) {
     super(409, code, message, details);
+  }
+}
+
+export class EmailTakenError extends ConflictError {
+  constructor(email: string) {
+    super('EMAIL_TAKEN', `An account with email ${email} already exists`);
   }
 }
 

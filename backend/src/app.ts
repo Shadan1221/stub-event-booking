@@ -5,7 +5,10 @@ import type { Logger } from 'pino';
 import type { Clock } from './domain/clock.js';
 import { createErrorHandler, notFoundHandler } from './http/middleware/errorHandler.js';
 import { createRequestLogger } from './http/middleware/requestLogger.js';
+import { AuthController } from './http/controllers/authController.js';
+import { createAuthRouter } from './http/routes/authRouter.js';
 import { createHealthRouter, type DbHealthProbe } from './http/routes/healthRouter.js';
+import type { AuthService } from './services/authService.js';
 
 export type { DbHealthProbe };
 
@@ -14,6 +17,7 @@ export interface AppDependencies {
   dbProbe: DbHealthProbe;
   corsOrigin: string;
   logger?: Logger;
+  authService?: AuthService;
 }
 
 export function createApp(deps: AppDependencies): Express {
@@ -36,6 +40,10 @@ export function createApp(deps: AppDependencies): Express {
   }
 
   app.use('/api', createHealthRouter(deps.clock, deps.dbProbe));
+
+  if (deps.authService) {
+    app.use('/api/auth', createAuthRouter(new AuthController(deps.authService)));
+  }
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(deps.logger));
