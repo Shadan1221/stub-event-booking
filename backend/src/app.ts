@@ -1,30 +1,19 @@
 import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
+import type { Logger } from 'pino';
 import type { Clock } from './domain/clock.js';
-import {
-  createErrorHandler,
-  notFoundHandler,
-  type ErrorLogger,
-} from './http/middleware/errorHandler.js';
+import { createErrorHandler, notFoundHandler } from './http/middleware/errorHandler.js';
+import { createRequestLogger } from './http/middleware/requestLogger.js';
+import { createHealthRouter, type DbHealthProbe } from './http/routes/healthRouter.js';
 
-export interface DbHealthProbe {
-  checkHealth(): Promise<boolean>;
-}
+export type { DbHealthProbe };
 
 export interface AppDependencies {
   clock: Clock;
   dbProbe: DbHealthProbe;
   corsOrigin: string;
-  logger?: ErrorLogger;
-}
-
-async function isDbHealthy(dbProbe: DbHealthProbe): Promise<boolean> {
-  try {
-    return await dbProbe.checkHealth();
-  } catch {
-    return false;
-  }
+  logger?: Logger;
 }
 
 export function createApp(deps: AppDependencies): Express {
@@ -40,19 +29,13 @@ export function createApp(deps: AppDependencies): Express {
       origin: allowedOrigins,
     }),
   );
-  app.use(express.json());
+  app.use(express.json({ limit: '100kb' }));
 
-  app.get('/api/health', async (_req, res) => {
-    const dbUp = await isDbHealthy(deps.dbProbe);
-    const timestamp = deps.clock.now().toISOString();
+  if (deps.logger) {
+    app.use(createRequestLogger(deps.logger));
+  }
 
-    if (!dbUp) {
-      res.status(503).json({ status: 'degraded', db: 'down', timestamp });
-      return;
-    }
-
-    res.status(200).json({ status: 'ok', db: 'up', timestamp });
-  });
+  app.use('/api', createHealthRouter(deps.clock, deps.dbProbe));
 
   app.use(notFoundHandler);
   app.use(createErrorHandler(deps.logger));

@@ -15,4 +15,13 @@ This file tracks per-phase and per-slice factual collaboration notes (what the A
   - `swagger-ui-express@^5.0.2` from search results did not exist on npm (`5.0.1` is latest); verified exact versions directly against `registry.npmjs.org`.
   - `jsdom@31.2.0` (via `undici@8.14.1`) crashed on Node `v22.14.0` (`zlib.createZstdDecompress` missing before Node `22.15`) and `react-router@8.5.4` required `>=22.22.0`; downgraded to `jsdom@^29.1.1` and `react-router@^7.18.7`.
   - `strictTypeChecked` in ESLint flat configs initially ran on `eslint.config.mjs`; scoped typed lint rules strictly to `*.ts` / `*.tsx` and ignored `eslint.config.mjs`.
-- **Developer reviewed / changed**: _(pending checkpoint review)_
+- **Developer reviewed / changed**: Approved Phase 1 commit (`d3e8f34`) and Slice 0 TDD trailer progression (`yes to all for this slice`).
+
+## Phase 2 — Slice 0 (Scaffold + Env + Error Envelope + Health)
+
+- **AI generated**:
+  - `[RED]`: `parseEnv` & `Clock` / `AppError` contracts, `501` stubs, 5 unit tests (`env.test.ts`), and 4 Supertest integration tests (`health.test.ts`).
+  - `[GREEN]`: Zod startup env validation, Helmet + CORS allowlist, `/api/health` readiness endpoint, and central `errorHandler`.
+  - `[REFACTOR]`: Extracted `healthRouter`, added Pino logger with token/password redaction, `requestLogger` with `x-request-id`, `PgHealthProbe` (`pg.Pool`), `container.ts` composition root, and `server.ts` graceful shutdown.
+- **Caught & fixed**: ESLint 10 `no-useless-assignment` flagged `let dbUp = false` overwritten in `try/catch`; extracted `isDbHealthy` helper.
+- **Developer reviewed / changed**: _(pending Slice 0 checkpoint review)_
