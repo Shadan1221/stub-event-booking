@@ -2,7 +2,9 @@ import cors from 'cors';
 import express, { type Express } from 'express';
 import helmet from 'helmet';
 import type { Logger } from 'pino';
+import swaggerUi from 'swagger-ui-express';
 import type { Clock } from './domain/clock.js';
+import { openApiSpec } from './http/docs/openApiSpec.js';
 import { requireAuth } from './http/middleware/authorize.js';
 import { createErrorHandler, notFoundHandler } from './http/middleware/errorHandler.js';
 import { createRequestLogger } from './http/middleware/requestLogger.js';
@@ -50,6 +52,10 @@ export function createApp(deps: AppDependencies): Express {
   }
 
   app.use('/api', createHealthRouter(deps.clock, deps.dbProbe));
+  app.get('/api/docs.json', (_req, res) => {
+    res.status(200).json(openApiSpec);
+  });
+  app.use('/api/docs', swaggerUi.serve, swaggerUi.setup(openApiSpec));
 
   if (deps.authService) {
     const authenticate = requireAuth(deps.authService);
