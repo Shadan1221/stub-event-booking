@@ -62,5 +62,7 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
 ## Phase 2 — Slice 3 (`POST /api/events` + `events` schema)
 
 - **AI generated (Antigravity)**:
-  - Audited Codex's Slice 2 commits (`2fb3ac6`, `d51fe3f`, `37d715e`), confirmed all 30 committed backend tests pass against `stub_test`, archived the untracked monolithic `boxOffice.test.ts` draft to scratch so Slices 3–12 preserve per-slice TDD commits, and wrote Slice 3 `[RED]` (`events` Drizzle schema + migration, `EventRepository` / `PgEventRepository` / `EventService` / `EventController` / `eventRouter` stubs, 5 unit specs, and 3 Postgres integration specs).
-- **Developer reviewed / changed**: Directed continuing cleanly through remaining slices; pending Slice 3 `[RED]` commit & co-author trailer confirmation.
+  - `[RED]`: `events` Drizzle schema + migration (`0001_shiny_king_bedlam.sql`), `EventRepository` / `PgEventRepository` / `EventService` / `EventController` / `eventRouter` stubs, 5 unit specs (`eventCreate.test.ts`), and 3 Postgres integration specs (`tests/integration/eventCreate.test.ts`).
+  - `[GREEN]`: `EventService.create` (Zod `z.iso.datetime`, normalized lifetime-unique code, `Clock` future-start guard), `PgEventRepository.create` (23505 -> `409`), and `ADMIN` router wiring.
+  - `[REFACTOR]`: Extracted shared `isPgUniqueViolation` (`pgErrors.ts`), switched `requireRole` to `ForbiddenError`, and covered `toEventDto` started-event projection.
+- **Developer reviewed / changed**: Directed completing the full platform end-to-end with mixed AI co-author trailers and developer-only commits; lifetime code uniqueness and direct DTO projection locked in.

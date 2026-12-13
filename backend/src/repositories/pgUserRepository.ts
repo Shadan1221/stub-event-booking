@@ -3,15 +3,8 @@ import type { AppDatabase } from '../db/drizzle.js';
 import { users } from '../db/schema.js';
 import { EmailTakenError } from '../domain/errors.js';
 import type { User } from '../domain/user.js';
+import { isPgUniqueViolation } from './pgErrors.js';
 import type { CreateUserInput, UserRepository } from './userRepository.js';
-
-function isUniqueViolation(err: unknown): boolean {
-  if (typeof err !== 'object' || err === null) {
-    return false;
-  }
-  const pgErr = err as { code?: unknown; cause?: { code?: unknown } };
-  return pgErr.code === '23505' || pgErr.cause?.code === '23505';
-}
 
 export class PgUserRepository implements UserRepository {
   constructor(private readonly db: AppDatabase) {}
@@ -43,7 +36,7 @@ export class PgUserRepository implements UserRepository {
       }
       return created;
     } catch (err) {
-      if (isUniqueViolation(err)) {
+      if (isPgUniqueViolation(err)) {
         throw new EmailTakenError(input.email);
       }
       throw err;

@@ -1,5 +1,5 @@
 import type { Request, RequestHandler } from 'express';
-import { AppError, UnauthorizedError } from '../../domain/errors.js';
+import { ForbiddenError, UnauthorizedError } from '../../domain/errors.js';
 import type { PublicUser, UserRole } from '../../domain/user.js';
 import type { AuthService } from '../../services/authService.js';
 
@@ -26,7 +26,7 @@ export function requireAuth(authService: AuthService): RequestHandler {
 export function requireRole(role: UserRole): RequestHandler {
   return (req, _res, next) => {
     if (authenticatedUser(req).role !== role) {
-      throw new AppError(403, 'FORBIDDEN', 'Insufficient permissions');
+      throw new ForbiddenError();
     }
     next();
   };

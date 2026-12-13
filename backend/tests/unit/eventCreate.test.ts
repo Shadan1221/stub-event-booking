@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Clock } from '../../src/domain/clock.js';
 import { EventCodeTakenError, ValidationError } from '../../src/domain/errors.js';
-import type { Event } from '../../src/domain/event.js';
+import { toEventDto, type Event } from '../../src/domain/event.js';
 import type { CreateEventInput, EventRepository } from '../../src/repositories/eventRepository.js';
 import { EventService } from '../../src/services/eventService.js';
 
@@ -125,5 +125,26 @@ describe('EventService.create', () => {
       await expect(service.create(bad)).rejects.toBeInstanceOf(ValidationError);
     }
     expect(repo.events).toHaveLength(0);
+  });
+
+  it('toEventDto marks already-started events as non-bookable with explicit reason', () => {
+    const pastEvent: Event = {
+      id: '00000000-0000-0000-0000-000000000999',
+      code: 'SPO-010',
+      name: 'Past Derby',
+      venue: 'Stadium',
+      category: 'sports',
+      startsAt: new Date('2026-12-13T09:00:00.000Z'),
+      ticketPricePaise: 50000,
+      seatsAvailable: 25,
+      deletedAt: null,
+      createdAt: fixedNow,
+      updatedAt: fixedNow,
+    };
+
+    const dto = toEventDto(pastEvent, fixedNow);
+    expect(dto.started).toBe(true);
+    expect(dto.bookable).toBe(false);
+    expect(dto.bookableReason).toBe('Event already started');
   });
 });

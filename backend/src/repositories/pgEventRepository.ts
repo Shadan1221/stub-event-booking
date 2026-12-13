@@ -4,14 +4,7 @@ import { events } from '../db/schema.js';
 import { EventCodeTakenError } from '../domain/errors.js';
 import type { Event } from '../domain/event.js';
 import type { CreateEventInput, EventRepository } from './eventRepository.js';
-
-function isUniqueViolation(err: unknown): boolean {
-  if (typeof err !== 'object' || err === null) {
-    return false;
-  }
-  const pgErr = err as { code?: unknown; cause?: { code?: unknown } };
-  return pgErr.code === '23505' || pgErr.cause?.code === '23505';
-}
+import { isPgUniqueViolation } from './pgErrors.js';
 
 export class PgEventRepository implements EventRepository {
   constructor(private readonly db: AppDatabase) {}
@@ -41,7 +34,7 @@ export class PgEventRepository implements EventRepository {
       }
       return created;
     } catch (err) {
-      if (isUniqueViolation(err)) {
+      if (isPgUniqueViolation(err)) {
         throw new EventCodeTakenError(input.code);
       }
       throw err;
