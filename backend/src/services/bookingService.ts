@@ -2,8 +2,11 @@ import { z } from 'zod';
 import { toBookingDto, type BookingDto } from '../domain/booking.js';
 import type { Clock } from '../domain/clock.js';
 import {
+  BookingAlreadyCancelledError,
+  BookingNotFoundError,
   EventAlreadyStartedError,
   EventNotFoundError,
+  ForbiddenError,
   InsufficientSeatsError,
 } from '../domain/errors.js';
 import {
@@ -15,6 +18,7 @@ import {
 import type { BookingListResult, BookingRepository } from '../repositories/bookingRepository.js';
 
 const eventIdSchema = uuidParamSchema('event ID');
+const bookingIdSchema = uuidParamSchema('booking ID');
 
 // Reject coerced strings, floats, zero, negatives, and unknown fields at the API boundary.
 const bookTicketsSchema = z
@@ -78,7 +82,30 @@ export class BookingService {
     };
   }
 
-  cancel(_userId: string, _bookingId: unknown): Promise<BookingDto> {
-    return Promise.reject(new Error('Not implemented'));
+  /**
+   * Cancels a confirmed booking owned by the caller before the event starts and restores seats.
+   */
+  async cancel(userId: string, bookingId: unknown): Promise<BookingDto> {
+    const parsedBookingId = parseOrThrow(bookingIdSchema, bookingId, 'Invalid booking ID');
+    const now = this.clock.now();
+
+    const result = await this.bookingRepository.cancelAtomic({
+      userId,
+      bookingId: parsedBookingId,
+      now,
+    });
+
+    switch (result.outcome) {
+      case 'not_found':
+        throw new BookingNotFoundError(parsedBookingId);
+      case 'forbidden':
+        throw new ForbiddenError('Only the booking owner can cancel this booking');
+      case 'already_cancelled':
+        throw new BookingAlreadyCancelledError(parsedBookingId);
+      case 'already_started':
+        throw new EventAlreadyStartedError('Cannot cancel a booking after the event has started');
+      case 'cancelled':
+        return toBookingDto(result.record, now);
+    }
   }
 }

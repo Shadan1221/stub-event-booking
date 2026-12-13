@@ -101,8 +101,92 @@ export class PgBookingRepository implements BookingRepository {
     };
   }
 
-  cancelAtomic(_input: CancelAtomicInput): Promise<CancelAtomicResult> {
-    return Promise.resolve({ outcome: 'not_found' });
+  async cancelAtomic(input: CancelAtomicInput): Promise<CancelAtomicResult> {
+    return this.db.transaction(async (tx) => {
+      const [row] = await tx
+        .select({
+          booking: bookings,
+          event: {
+            id: events.id,
+            code: events.code,
+            name: events.name,
+            venue: events.venue,
+            category: events.category,
+            startsAt: events.startsAt,
+            ticketPricePaise: events.ticketPricePaise,
+            seatsAvailable: events.seatsAvailable,
+            deletedAt: events.deletedAt,
+          },
+        })
+        .from(bookings)
+        .innerJoin(events, eq(bookings.eventId, events.id))
+        .where(eq(bookings.id, input.bookingId))
+        .limit(1);
+
+      if (!row) {
+        return { outcome: 'not_found' };
+      }
+      if (row.booking.userId !== input.userId) {
+        return { outcome: 'forbidden' };
+      }
+      if (row.booking.status === 'cancelled') {
+        return { outcome: 'already_cancelled' };
+      }
+      if (row.event.startsAt.getTime() <= input.now.getTime()) {
+        return { outcome: 'already_started' };
+      }
+
+      // Conditional status flip ensures two concurrent cancels cannot both restore seats.
+      const [updatedBooking] = await tx
+        .update(bookings)
+        .set({
+          status: 'cancelled',
+          cancelledAt: input.now,
+        })
+        .where(
+          and(
+            eq(bookings.id, input.bookingId),
+            eq(bookings.userId, input.userId),
+            eq(bookings.status, 'confirmed'),
+          ),
+        )
+        .returning();
+
+      if (!updatedBooking) {
+        return { outcome: 'already_cancelled' };
+      }
+
+      const [updatedEvent] = await tx
+        .update(events)
+        .set({
+          seatsAvailable: sql`${events.seatsAvailable} + ${updatedBooking.tickets}`,
+          updatedAt: input.now,
+        })
+        .where(eq(events.id, updatedBooking.eventId))
+        .returning({
+          id: events.id,
+          code: events.code,
+          name: events.name,
+          venue: events.venue,
+          category: events.category,
+          startsAt: events.startsAt,
+          ticketPricePaise: events.ticketPricePaise,
+          seatsAvailable: events.seatsAvailable,
+          deletedAt: events.deletedAt,
+        });
+
+      if (!updatedEvent) {
+        throw new Error('Failed to restore seats on cancelled booking');
+      }
+
+      return {
+        outcome: 'cancelled',
+        record: {
+          booking: updatedBooking,
+          event: updatedEvent,
+        },
+      };
+    });
   }
 
   private async diagnoseBookFailure(
