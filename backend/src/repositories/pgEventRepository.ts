@@ -75,6 +75,10 @@ export class PgEventRepository implements EventRepository {
     }
   }
 
+  addSeats(_id: string, _seats: number, _updatedAt: Date): Promise<Event | null> {
+    return Promise.resolve(null);
+  }
+
   async hasConfirmedBookings(eventId: string): Promise<boolean> {
     const [row] = await this.db
       .select({ id: bookings.id })

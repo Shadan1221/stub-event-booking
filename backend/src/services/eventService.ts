@@ -212,6 +212,10 @@ export class EventService {
     }
   }
 
+  addSeats(_id: unknown, _input: unknown): Promise<EventDto> {
+    return Promise.reject(new Error('Not implemented'));
+  }
+
   private async requireExistingEvent(eventId: string): Promise<Event> {
     const existing = await this.eventRepository.findById(eventId);
     if (!existing) {

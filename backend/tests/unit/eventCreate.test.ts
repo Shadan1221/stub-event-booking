@@ -58,6 +58,10 @@ class FakeEventRepository implements EventRepository {
     return Promise.resolve(null);
   }
 
+  addSeats(_id: string, _seats: number, _updatedAt: Date): Promise<Event | null> {
+    return Promise.resolve(null);
+  }
+
   hasConfirmedBookings(_eventId: string): Promise<boolean> {
     return Promise.resolve(false);
   }
