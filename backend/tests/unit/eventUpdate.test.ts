@@ -51,6 +51,14 @@ class FakeEventRepository implements EventRepository {
     return Promise.resolve(next);
   }
 
+  hasConfirmedBookings(_eventId: string): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+
+  softDelete(_id: string, _deletedAt: Date): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+
   listUpcoming(_options: ListUpcomingOptions): Promise<PaginatedEvents> {
     return Promise.resolve({ items: [], total: 0 });
   }
@@ -164,6 +172,8 @@ describe('EventService.update', () => {
       findByCode: (code) => repo.findByCode(code),
       create: (input) => repo.create(input),
       update: () => Promise.resolve(null),
+      hasConfirmedBookings: (eventId) => repo.hasConfirmedBookings(eventId),
+      softDelete: (id, deletedAt) => repo.softDelete(id, deletedAt),
       listUpcoming: (opts) => repo.listUpcoming(opts),
       searchEvents: (opts) => repo.searchEvents(opts),
     };

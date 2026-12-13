@@ -24,4 +24,9 @@ export class EventController {
     const updated = await this.eventService.update(req.params['id'], req.body);
     res.status(200).json(updated);
   };
+
+  readonly delete: RequestHandler = async (req, res) => {
+    await this.eventService.delete(req.params['id']);
+    res.status(204).send();
+  };
 }

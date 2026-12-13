@@ -57,6 +57,8 @@ export interface EventRepository {
   findByCode(code: string): Promise<Event | null>;
   create(input: CreateEventInput): Promise<Event>;
   update(id: string, input: UpdateEventInput): Promise<Event | null>;
+  hasConfirmedBookings(eventId: string): Promise<boolean>;
+  softDelete(id: string, deletedAt: Date): Promise<boolean>;
   listUpcoming(options: ListUpcomingOptions): Promise<PaginatedEvents>;
   searchEvents(options: SearchEventsOptions): Promise<PaginatedEvents>;
 }

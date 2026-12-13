@@ -60,6 +60,12 @@ export class EventAlreadyStartedError extends ConflictError {
   }
 }
 
+export class EventHasBookingsError extends ConflictError {
+  constructor(id: string) {
+    super('EVENT_HAS_BOOKINGS', `Event ${id} has confirmed bookings and cannot be deleted`);
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = 'Resource not found', code = 'NOT_FOUND') {
     super(404, code, message);

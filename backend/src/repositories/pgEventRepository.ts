@@ -75,6 +75,14 @@ export class PgEventRepository implements EventRepository {
     }
   }
 
+  hasConfirmedBookings(_eventId: string): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+
+  softDelete(_id: string, _deletedAt: Date): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+
   async listUpcoming(options: ListUpcomingOptions): Promise<PaginatedEvents> {
     const whereClause = and(isNull(events.deletedAt), gt(events.startsAt, options.now));
     return this.queryPaged(whereClause, options);

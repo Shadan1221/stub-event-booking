@@ -20,6 +20,14 @@ class FakeEventRepository implements EventRepository {
     return Promise.resolve(this.events.find((e) => e.id === id) ?? null);
   }
 
+  hasConfirmedBookings(_eventId: string): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+
+  softDelete(_id: string, _deletedAt: Date): Promise<boolean> {
+    return Promise.resolve(false);
+  }
+
   findByCode(code: string): Promise<Event | null> {
     return Promise.resolve(this.events.find((e) => e.code === code) ?? null);
   }

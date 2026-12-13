@@ -13,6 +13,7 @@ export function createEventRouter(
   router.get('/search', controller.search);
   router.post('/', requireRole('ADMIN'), controller.create);
   router.put('/:id', requireRole('ADMIN'), controller.update);
+  router.delete('/:id', requireRole('ADMIN'), controller.delete);
 
   return router;
 }

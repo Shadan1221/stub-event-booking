@@ -197,6 +197,10 @@ export class EventService {
     return toEventDto(updated, now);
   }
 
+  delete(_id: unknown): Promise<void> {
+    return Promise.reject(new Error('Not implemented'));
+  }
+
   private ensureFutureStartTime(startsAt: Date, now: Date): void {
     if (startsAt.getTime() <= now.getTime()) {
       throw new ValidationError('Event start time must be in the future');
