@@ -1,9 +1,9 @@
 import { z } from 'zod';
 import type { Clock } from '../domain/clock.js';
-import { EventCodeTakenError, ValidationError } from '../domain/errors.js';
+import { AppError, EventCodeTakenError, ValidationError } from '../domain/errors.js';
 import { normalizeEventCode, toEventDto, type EventDto } from '../domain/event.js';
 import { parseOrThrow } from '../domain/validation.js';
-import type { EventRepository } from '../repositories/eventRepository.js';
+import type { EventListResult, EventRepository } from '../repositories/eventRepository.js';
 
 const createEventSchema = z.object({
   code: z
@@ -47,5 +47,9 @@ export class EventService {
 
     const created = await this.eventRepository.create(parsed);
     return toEventDto(created, now);
+  }
+
+  listUpcoming(_query: unknown): Promise<EventListResult> {
+    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'List upcoming not implemented'));
   }
 }

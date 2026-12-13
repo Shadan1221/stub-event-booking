@@ -2,7 +2,12 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import type { Clock } from '../../src/domain/clock.js';
 import { EventCodeTakenError, ValidationError } from '../../src/domain/errors.js';
 import { toEventDto, type Event } from '../../src/domain/event.js';
-import type { CreateEventInput, EventRepository } from '../../src/repositories/eventRepository.js';
+import type {
+  CreateEventInput,
+  EventRepository,
+  ListUpcomingOptions,
+  PaginatedEvents,
+} from '../../src/repositories/eventRepository.js';
 import { EventService } from '../../src/services/eventService.js';
 
 class FakeEventRepository implements EventRepository {
@@ -33,6 +38,10 @@ class FakeEventRepository implements EventRepository {
     };
     this.events.push(created);
     return Promise.resolve(created);
+  }
+
+  listUpcoming(_options: ListUpcomingOptions): Promise<PaginatedEvents> {
+    return Promise.resolve({ items: [], total: 0 });
   }
 }
 

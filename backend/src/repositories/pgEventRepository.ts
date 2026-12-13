@@ -1,9 +1,14 @@
 import { eq } from 'drizzle-orm';
 import type { AppDatabase } from '../db/drizzle.js';
 import { events } from '../db/schema.js';
-import { EventCodeTakenError } from '../domain/errors.js';
+import { AppError, EventCodeTakenError } from '../domain/errors.js';
 import type { Event } from '../domain/event.js';
-import type { CreateEventInput, EventRepository } from './eventRepository.js';
+import type {
+  CreateEventInput,
+  EventRepository,
+  ListUpcomingOptions,
+  PaginatedEvents,
+} from './eventRepository.js';
 import { isPgUniqueViolation } from './pgErrors.js';
 
 export class PgEventRepository implements EventRepository {
@@ -12,6 +17,10 @@ export class PgEventRepository implements EventRepository {
   async findByCode(code: string): Promise<Event | null> {
     const [row] = await this.db.select().from(events).where(eq(events.code, code)).limit(1);
     return row ?? null;
+  }
+
+  listUpcoming(_options: ListUpcomingOptions): Promise<PaginatedEvents> {
+    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'List upcoming not implemented'));
   }
 
   async create(input: CreateEventInput): Promise<Event> {

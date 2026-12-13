@@ -9,6 +9,7 @@ export function createEventRouter(
   const router = Router();
 
   router.use(authenticate);
+  router.get('/', controller.list);
   router.post('/', requireRole('ADMIN'), controller.create);
 
   return router;
