@@ -97,3 +97,11 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
   - `[RED]`: Added `EventHasBookingsError`, repository stubs (`hasConfirmedBookings`, `softDelete`), controller/router wiring, 5 unit tests (`eventDelete.test.ts`), and 1 Postgres integration suite (`tests/integration/eventDelete.test.ts`).
   - `[GREEN]`: Implemented soft-delete service check and `PgEventRepository.softDelete`, verifying code preservation and `404` exclusion across queries.
 - **Developer reviewed / changed**: Extracted shared `requireExistingEvent` helper in `EventService` (`[REFACTOR]`) and logged developer-only attribution on the refactor commit per commit mix guidelines.
+
+## Phase 2 — Slice 8 (`bookings` schema + `POST /api/events/:id/book`)
+
+- **AI generated (Antigravity)**:
+  - `[RED]`: Added `bookings` Drizzle table + constraints (`bookings_tickets_positive`, `bookings_unit_price_non_negative`, `bookings_total_price_matches_unit_x_tickets`) and migration `0002_damp_hydra.sql`, domain DTOs (`BookingDto`, `toBookingDto`), repository/service/controller stubs, and unit + Postgres integration tests (`bookingCreate.test.ts`).
+  - `[GREEN]`: Implemented `BookingService.book`, `PgBookingRepository.bookAtomic` (single-transaction conditional `UPDATE ... WHERE seats_available >= n AND starts_at > now` + price-snapshot insert), and wired `PgEventRepository.hasConfirmedBookings` to `bookings`.
+  - `[REFACTOR]`: Extracted shared `uuidParamSchema` and `strictPositiveIntSchema` validators in `validation.ts`, split `diagnoseBookFailure` in `PgBookingRepository`, and added DTO state unit coverage (`100%` domain/service statements & lines).
+- **Developer reviewed / changed**: Confirmed exact price snapshot invariance across admin edits, delete protection while bookings are confirmed, and strict integer rejection (`'2'`, `2.5`, `0`, `-1`, `null`).

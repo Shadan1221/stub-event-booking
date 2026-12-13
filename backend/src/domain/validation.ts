@@ -1,6 +1,20 @@
 import { z } from 'zod';
 import { ValidationError } from './errors.js';
 
+export function uuidParamSchema(label = 'ID') {
+  return z.uuid(`Invalid ${label}`);
+}
+
+/**
+ * Validates strictly integer counts without string coercion, fractional numbers, or zero/negatives.
+ */
+export function strictPositiveIntSchema(fieldName: string) {
+  return z
+    .number(`${fieldName} must be a whole number`)
+    .int(`${fieldName} must be a whole number`)
+    .min(1, `${fieldName} must be at least 1`);
+}
+
 /**
  * Validates unknown input against a Zod schema and maps failures into domain ValidationError.
  */

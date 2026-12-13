@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Clock } from '../../src/domain/clock.js';
-import type { BookingEventSummary } from '../../src/domain/booking.js';
+import { toBookingDto, type BookingEventSummary } from '../../src/domain/booking.js';
 import {
   EventAlreadyStartedError,
   EventNotFoundError,
@@ -165,5 +165,73 @@ describe('BookingService.book', () => {
     await expect(service.book(userId, soldOutEventId, { tickets: 1 })).rejects.toBeInstanceOf(
       InsufficientSeatsError,
     );
+  });
+
+  it('derives non-cancellable states cleanly in toBookingDto for cancelled, removed, and started events', () => {
+    const baseEvent = repo.events.get(openEventId);
+    if (!baseEvent) throw new Error('Expected openEvent');
+
+    const cancelled = toBookingDto(
+      {
+        booking: {
+          id: 'bbbbbbbb-bbbb-4bbb-8bbb-000000000001',
+          userId,
+          eventId: openEventId,
+          tickets: 2,
+          unitPricePaise: 52550,
+          totalPricePaise: 105100,
+          status: 'cancelled',
+          bookedAt: fixedNow,
+          cancelledAt: fixedNow,
+        },
+        event: baseEvent,
+      },
+      fixedNow,
+    );
+    expect(cancelled).toMatchObject({
+      cancellable: false,
+      cancellableReason: 'ALREADY_CANCELLED',
+    });
+
+    const removed = toBookingDto(
+      {
+        booking: {
+          id: 'bbbbbbbb-bbbb-4bbb-8bbb-000000000002',
+          userId,
+          eventId: openEventId,
+          tickets: 1,
+          unitPricePaise: 52550,
+          totalPricePaise: 52550,
+          status: 'confirmed',
+          bookedAt: fixedNow,
+          cancelledAt: null,
+        },
+        event: { ...baseEvent, deletedAt: fixedNow },
+      },
+      fixedNow,
+    );
+    expect(removed).toMatchObject({ cancellable: false, cancellableReason: 'EVENT_REMOVED' });
+
+    const started = toBookingDto(
+      {
+        booking: {
+          id: 'bbbbbbbb-bbbb-4bbb-8bbb-000000000003',
+          userId,
+          eventId: openEventId,
+          tickets: 1,
+          unitPricePaise: 52550,
+          totalPricePaise: 52550,
+          status: 'confirmed',
+          bookedAt: fixedNow,
+          cancelledAt: null,
+        },
+        event: { ...baseEvent, startsAt: fixedNow },
+      },
+      fixedNow,
+    );
+    expect(started).toMatchObject({
+      cancellable: false,
+      cancellableReason: 'EVENT_ALREADY_STARTED',
+    });
   });
 });

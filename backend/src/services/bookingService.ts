@@ -6,18 +6,15 @@ import {
   EventNotFoundError,
   InsufficientSeatsError,
 } from '../domain/errors.js';
-import { parseOrThrow } from '../domain/validation.js';
+import { parseOrThrow, strictPositiveIntSchema, uuidParamSchema } from '../domain/validation.js';
 import type { BookingRepository } from '../repositories/bookingRepository.js';
 
-const eventIdSchema = z.uuid('Invalid event ID');
+const eventIdSchema = uuidParamSchema('event ID');
 
 // Reject coerced strings, floats, zero, negatives, and unknown fields at the API boundary.
 const bookTicketsSchema = z
   .object({
-    tickets: z
-      .number('Tickets must be a whole number')
-      .int('Tickets must be a whole number')
-      .min(1, 'Tickets must be at least 1'),
+    tickets: strictPositiveIntSchema('Tickets'),
   })
   .strict();
 

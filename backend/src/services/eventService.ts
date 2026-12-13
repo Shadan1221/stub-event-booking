@@ -10,7 +10,7 @@ import {
 } from '../domain/errors.js';
 import { normalizeEventCode, toEventDto, type Event, type EventDto } from '../domain/event.js';
 import type { UserRole } from '../domain/user.js';
-import { parseOrThrow } from '../domain/validation.js';
+import { parseOrThrow, uuidParamSchema } from '../domain/validation.js';
 import type { EventListResult, EventRepository } from '../repositories/eventRepository.js';
 
 const createEventSchema = z.object({
@@ -76,7 +76,7 @@ const searchEventsSchema = paginationSortSchema.extend({
   includePast: z.preprocess(parseBooleanFlag, z.boolean()),
 });
 
-const eventIdSchema = z.uuid('Invalid event ID');
+const eventIdSchema = uuidParamSchema('event ID');
 
 const updateEventSchema = createEventSchema
   .omit({ seatsAvailable: true })

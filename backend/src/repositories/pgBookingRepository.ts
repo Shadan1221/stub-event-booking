@@ -3,6 +3,8 @@ import type { AppDatabase } from '../db/drizzle.js';
 import { bookings, events } from '../db/schema.js';
 import type { BookAtomicInput, BookAtomicResult, BookingRepository } from './bookingRepository.js';
 
+type DbTransaction = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
+
 export class PgBookingRepository implements BookingRepository {
   constructor(private readonly db: AppDatabase) {}
 
@@ -27,30 +29,10 @@ export class PgBookingRepository implements BookingRepository {
         .returning();
 
       if (!updatedEvent) {
-        const [existing] = await tx
-          .select({
-            startsAt: events.startsAt,
-            seatsAvailable: events.seatsAvailable,
-          })
-          .from(events)
-          .where(and(eq(events.id, input.eventId), isNull(events.deletedAt)))
-          .limit(1);
-
-        if (!existing) {
-          return { outcome: 'not_found' };
-        }
-        if (existing.startsAt.getTime() <= input.now.getTime()) {
-          return { outcome: 'already_started' };
-        }
-        return {
-          outcome: 'insufficient_seats',
-          available: existing.seatsAvailable,
-        };
+        return this.diagnoseBookFailure(tx, input.eventId, input.now);
       }
 
       const unitPricePaise = updatedEvent.ticketPricePaise;
-      const totalPricePaise = unitPricePaise * input.tickets;
-
       const [createdBooking] = await tx
         .insert(bookings)
         .values({
@@ -58,7 +40,7 @@ export class PgBookingRepository implements BookingRepository {
           eventId: updatedEvent.id,
           tickets: input.tickets,
           unitPricePaise,
-          totalPricePaise,
+          totalPricePaise: unitPricePaise * input.tickets,
           status: 'confirmed',
           bookedAt: input.now,
         })
@@ -76,5 +58,31 @@ export class PgBookingRepository implements BookingRepository {
         },
       };
     });
+  }
+
+  private async diagnoseBookFailure(
+    tx: DbTransaction,
+    eventId: string,
+    now: Date,
+  ): Promise<BookAtomicResult> {
+    const [existing] = await tx
+      .select({
+        startsAt: events.startsAt,
+        seatsAvailable: events.seatsAvailable,
+      })
+      .from(events)
+      .where(and(eq(events.id, eventId), isNull(events.deletedAt)))
+      .limit(1);
+
+    if (!existing) {
+      return { outcome: 'not_found' };
+    }
+    if (existing.startsAt.getTime() <= now.getTime()) {
+      return { outcome: 'already_started' };
+    }
+    return {
+      outcome: 'insufficient_seats',
+      available: existing.seatsAvailable,
+    };
   }
 }
