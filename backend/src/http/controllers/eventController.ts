@@ -4,8 +4,9 @@ import type { EventService } from '../../services/eventService.js';
 export class EventController {
   constructor(private readonly eventService: EventService) {}
 
-  readonly list: RequestHandler = (_req, res) => {
-    res.status(501).json({ error: { code: 'NOT_IMPLEMENTED', message: 'Not implemented' } });
+  readonly list: RequestHandler = async (req, res) => {
+    const result = await this.eventService.listUpcoming(req.query);
+    res.status(200).json(result);
   };
 
   readonly create: RequestHandler = async (req, res) => {

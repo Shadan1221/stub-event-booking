@@ -1,15 +1,29 @@
-import { eq } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, isNull } from 'drizzle-orm';
 import type { AppDatabase } from '../db/drizzle.js';
 import { events } from '../db/schema.js';
-import { AppError, EventCodeTakenError } from '../domain/errors.js';
+import { EventCodeTakenError } from '../domain/errors.js';
 import type { Event } from '../domain/event.js';
 import type {
   CreateEventInput,
   EventRepository,
+  EventSort,
   ListUpcomingOptions,
   PaginatedEvents,
 } from './eventRepository.js';
 import { isPgUniqueViolation } from './pgErrors.js';
+
+function eventOrderBy(sort: EventSort) {
+  switch (sort) {
+    case 'startsAt:asc':
+      return [asc(events.startsAt), asc(events.id)];
+    case 'startsAt:desc':
+      return [desc(events.startsAt), asc(events.id)];
+    case 'price:asc':
+      return [asc(events.ticketPricePaise), asc(events.startsAt), asc(events.id)];
+    case 'price:desc':
+      return [desc(events.ticketPricePaise), asc(events.startsAt), asc(events.id)];
+  }
+}
 
 export class PgEventRepository implements EventRepository {
   constructor(private readonly db: AppDatabase) {}
@@ -19,8 +33,24 @@ export class PgEventRepository implements EventRepository {
     return row ?? null;
   }
 
-  listUpcoming(_options: ListUpcomingOptions): Promise<PaginatedEvents> {
-    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'List upcoming not implemented'));
+  async listUpcoming(options: ListUpcomingOptions): Promise<PaginatedEvents> {
+    const whereClause = and(isNull(events.deletedAt), gt(events.startsAt, options.now));
+    const offset = (options.page - 1) * options.limit;
+
+    const [countRow] = await this.db.select({ total: count() }).from(events).where(whereClause);
+
+    const items = await this.db
+      .select()
+      .from(events)
+      .where(whereClause)
+      .orderBy(...eventOrderBy(options.sort))
+      .limit(options.limit)
+      .offset(offset);
+
+    return {
+      items,
+      total: countRow?.total ?? 0,
+    };
   }
 
   async create(input: CreateEventInput): Promise<Event> {
