@@ -1,7 +1,8 @@
 import { z } from 'zod';
 import type { Clock } from '../domain/clock.js';
-import { EventCodeTakenError, ValidationError } from '../domain/errors.js';
+import { AppError, EventCodeTakenError, ValidationError } from '../domain/errors.js';
 import { normalizeEventCode, toEventDto, type Event, type EventDto } from '../domain/event.js';
+import type { UserRole } from '../domain/user.js';
 import { parseOrThrow } from '../domain/validation.js';
 import type { EventListResult, EventRepository } from '../repositories/eventRepository.js';
 
@@ -75,6 +76,10 @@ export class EventService {
     });
 
     return this.toPaginatedResponse(result.items, result.total, page, limit, now);
+  }
+
+  search(_query: unknown, _requesterRole: UserRole): Promise<EventListResult> {
+    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'Search events not implemented'));
   }
 
   private toPaginatedResponse(

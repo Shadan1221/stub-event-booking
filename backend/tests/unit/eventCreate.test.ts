@@ -7,6 +7,7 @@ import type {
   EventRepository,
   ListUpcomingOptions,
   PaginatedEvents,
+  SearchEventsOptions,
 } from '../../src/repositories/eventRepository.js';
 import { EventService } from '../../src/services/eventService.js';
 
@@ -41,6 +42,10 @@ class FakeEventRepository implements EventRepository {
   }
 
   listUpcoming(_options: ListUpcomingOptions): Promise<PaginatedEvents> {
+    return Promise.resolve({ items: [], total: 0 });
+  }
+
+  searchEvents(_options: SearchEventsOptions): Promise<PaginatedEvents> {
     return Promise.resolve({ items: [], total: 0 });
   }
 }

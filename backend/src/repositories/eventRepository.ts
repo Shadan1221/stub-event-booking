@@ -19,6 +19,17 @@ export interface ListUpcomingOptions {
   sort: EventSort;
 }
 
+export interface SearchEventsOptions extends ListUpcomingOptions {
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  from?: Date;
+  to?: Date;
+  minPrice?: number;
+  maxPrice?: number;
+  includePast: boolean;
+}
+
 export interface PaginatedEvents {
   items: Event[];
   total: number;
@@ -35,4 +46,5 @@ export interface EventRepository {
   findByCode(code: string): Promise<Event | null>;
   create(input: CreateEventInput): Promise<Event>;
   listUpcoming(options: ListUpcomingOptions): Promise<PaginatedEvents>;
+  searchEvents(options: SearchEventsOptions): Promise<PaginatedEvents>;
 }

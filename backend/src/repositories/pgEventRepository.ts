@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, isNull } from 'drizzle-orm';
 import type { AppDatabase } from '../db/drizzle.js';
 import { events } from '../db/schema.js';
-import { EventCodeTakenError } from '../domain/errors.js';
+import { AppError, EventCodeTakenError } from '../domain/errors.js';
 import type { Event } from '../domain/event.js';
 import type {
   CreateEventInput,
@@ -9,6 +9,7 @@ import type {
   EventSort,
   ListUpcomingOptions,
   PaginatedEvents,
+  SearchEventsOptions,
 } from './eventRepository.js';
 import { isPgUniqueViolation } from './pgErrors.js';
 
@@ -51,6 +52,10 @@ export class PgEventRepository implements EventRepository {
       items,
       total: countRow?.total ?? 0,
     };
+  }
+
+  searchEvents(_options: SearchEventsOptions): Promise<PaginatedEvents> {
+    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'Search events not implemented'));
   }
 
   async create(input: CreateEventInput): Promise<Event> {
