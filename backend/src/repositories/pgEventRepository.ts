@@ -76,11 +76,17 @@ export class PgEventRepository implements EventRepository {
   }
 
   hasConfirmedBookings(_eventId: string): Promise<boolean> {
+    // Bookings table lands in Slice 8; wired to live SQL check alongside bookings schema.
     return Promise.resolve(false);
   }
 
-  softDelete(_id: string, _deletedAt: Date): Promise<boolean> {
-    return Promise.resolve(false);
+  async softDelete(id: string, deletedAt: Date): Promise<boolean> {
+    const [deleted] = await this.db
+      .update(events)
+      .set({ deletedAt, updatedAt: deletedAt })
+      .where(and(eq(events.id, id), isNull(events.deletedAt)))
+      .returning({ id: events.id });
+    return deleted !== undefined;
   }
 
   async listUpcoming(options: ListUpcomingOptions): Promise<PaginatedEvents> {

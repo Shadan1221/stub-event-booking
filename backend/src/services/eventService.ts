@@ -3,6 +3,7 @@ import type { Clock } from '../domain/clock.js';
 import {
   EventAlreadyStartedError,
   EventCodeTakenError,
+  EventHasBookingsError,
   EventNotFoundError,
   ForbiddenError,
   ValidationError,
@@ -197,8 +198,24 @@ export class EventService {
     return toEventDto(updated, now);
   }
 
-  delete(_id: unknown): Promise<void> {
-    return Promise.reject(new Error('Not implemented'));
+  /**
+   * Soft-deletes an active event unless confirmed bookings reference it, preserving code history.
+   */
+  async delete(id: unknown): Promise<void> {
+    const eventId = parseOrThrow(eventIdSchema, id, 'Invalid event ID');
+    const existing = await this.eventRepository.findById(eventId);
+    if (!existing) {
+      throw new EventNotFoundError(eventId);
+    }
+    if (await this.eventRepository.hasConfirmedBookings(eventId)) {
+      throw new EventHasBookingsError(eventId);
+    }
+
+    const now = this.clock.now();
+    const deleted = await this.eventRepository.softDelete(eventId, now);
+    if (!deleted) {
+      throw new EventNotFoundError(eventId);
+    }
   }
 
   private ensureFutureStartTime(startsAt: Date, now: Date): void {
