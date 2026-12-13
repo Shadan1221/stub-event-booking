@@ -1,6 +1,6 @@
 import { and, asc, count, desc, eq, gt, gte, ilike, isNull, lte, type SQL } from 'drizzle-orm';
 import type { AppDatabase } from '../db/drizzle.js';
-import { events } from '../db/schema.js';
+import { bookings, events } from '../db/schema.js';
 import { EventCodeTakenError } from '../domain/errors.js';
 import type { Event } from '../domain/event.js';
 import type {
@@ -75,9 +75,13 @@ export class PgEventRepository implements EventRepository {
     }
   }
 
-  hasConfirmedBookings(_eventId: string): Promise<boolean> {
-    // Bookings table lands in Slice 8; wired to live SQL check alongside bookings schema.
-    return Promise.resolve(false);
+  async hasConfirmedBookings(eventId: string): Promise<boolean> {
+    const [row] = await this.db
+      .select({ id: bookings.id })
+      .from(bookings)
+      .where(and(eq(bookings.eventId, eventId), eq(bookings.status, 'confirmed')))
+      .limit(1);
+    return row !== undefined;
   }
 
   async softDelete(id: string, deletedAt: Date): Promise<boolean> {
