@@ -133,3 +133,11 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
   - `[RED]`: Added 20-way concurrent booking + 2-way double-cancel race Postgres integration test (`bookingConcurrency.test.ts`) and `/api/docs` + `/api/docs.json` contract tests (`openApiDocs.test.ts`).
   - `[GREEN]`: Added OpenAPI 3.0.3 spec (`openApiSpec.ts`), Swagger UI mount in `app.ts`, and idempotent CLI seed (`src/db/seed.ts` with admin from env, demo user, and 21 events across all categories including sold-out and started).
 - **Developer reviewed / changed**: Verified full backend test/coverage gate (`>= 90%`), ran migrations + seed against `stub_dev`, and marked backend complete (`[REFACTOR]`).
+
+## Phase 3–5 — Editorial Frontend SPA, Playwright E2E, and Documentation
+
+- **AI generated (Antigravity)**:
+  - Implemented Tailwind v4 `@theme` design tokens, self-hosted `@fontsource-variable/*` fonts, and signature kit (`PosterArt`, `TicketStub`, `SeatTickMeter`, `StubBarcode`, `VoidStamp`, `ToastProvider`, `States`).
+  - Wrote MSW + React Testing Library integration tests (`SignatureKit.test.tsx`, `StubApp.test.tsx`) `[RED]` before implementing `AuthPage`, `EventsPage`, `BookingSheet`, `MyBookingsPage`, and `AdminPage` `[GREEN]`.
+  - Built Playwright + Edge E2E smoke script (`frontend/e2e/smoke.mjs`) against the seeded PostgreSQL backend, captured desktop/mobile screenshots in `docs/screenshots/`, and authored architecture docs, ADRs, `docs/openapi.json`, `docs/test-report.md`, and `README.md`.
+- **Developer reviewed / changed**: Directed the warm-paper/vermilion editorial direction, approved Playwright screenshots, and retains final personal reflection and `/prompts/` export for submission.

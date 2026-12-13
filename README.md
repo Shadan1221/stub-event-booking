@@ -1,84 +1,157 @@
-# Stub — Event Ticket Booking Platform
+# Stub — Editorial Event Ticket Booking Platform
 
-> Editorial gig guide & event ticket booking platform built with strict TypeScript, Express 5, Drizzle + PostgreSQL, and React + Tailwind CSS v4.
+**Stub** is a full-stack Event Ticket Booking platform pairing a strict-TypeScript RESTful API (Express 5, Drizzle ORM, PostgreSQL 17) with an editorial React 19 + Tailwind CSS v4 Single-Page Application.
 
-The API supports health checks, registration, login and authenticated profile lookup. The React homepage currently displays the Stub scaffold. Event listings and booking screens are planned.
+Designed around printed gig-guide typography rather than generic dashboard cards, Stub treats every event as an editorial listing with deterministic generative poster art, tactile seat-tick meters, and perforated ticket stubs with live barcode rendering and `VOID` cancellation stamps.
 
-## Repository Layout
+---
 
-- `backend/` — Express 5 + TypeScript REST API, Drizzle schema/migrations, Vitest + Supertest suite
-- `frontend/` — Vite + React 19 + Tailwind CSS v4 SPA, Vitest + React Testing Library + MSW, Playwright
-- `docs/` — Architecture overview, decision records, OpenAPI export, test report, and AI collaboration log
-- `prompts/` — Raw, unedited AI session transcripts
-- `docker-compose.yml` — PostgreSQL 17 service (`stub_dev` and `stub_test`)
+## Key Features
 
-## Local Prerequisites
+- **Editorial Event Listings & Search (`GET /api/events`, `GET /api/events/search`)**: Upcoming non-deleted programmes sorted by date or price, filterable by title, venue, category (`concert`, `conference`, `sports`, `theatre`), date range, INR price range, and admin-only `includePast=true`.
+- **Atomic Seat Reservations (`POST /api/events/:id/book`)**: Single-transaction PostgreSQL conditional decrement (`seats_available >= tickets AND starts_at > now`) preventing overselling under parallel load, snapshotting `unitPricePaise` and `totalPricePaise` at booking time.
+- **Owner-Only Cancellation (`POST /api/bookings/:id/cancel`)**: Conditional `confirmed -> cancelled` state transition restoring seats once before start time, strictly enforced for the booking owner (`403` for other users and admins).
+- **Backstage Admin Console (`/admin`)**: Create events with normalized lifetime-unique codes, update metadata/price before start (`seatsAvailable` locked), replenish seats atomically (`POST /api/events/:id/add-seats`), and soft-delete unbooked events (`409 EVENT_HAS_BOOKINGS` when confirmed bookings exist).
+- **Swagger / OpenAPI Docs (`/api/docs`, `/api/docs.json`)**: Public interactive API documentation plus static export at [docs/openapi.json](docs/openapi.json).
+
+---
+
+## Architecture
+
+```mermaid
+flowchart LR
+  SPA["React 19 + Tailwind v4 SPA<br/>(Vite, TanStack Query, RHF + Zod)"]
+  API["Express 5 REST API<br/>(/api/auth, /api/events, /api/bookings, /api/docs)"]
+  CTRL["Controllers (HTTP Mapping)"]
+  SVC["Services (Business Rules + Clock)"]
+  REPO["Repositories (Domain Ports)"]
+  PG["PostgreSQL 17<br/>(Drizzle ORM + Check Constraints)"]
+
+  SPA -- "Bearer JWT + JSON" --> API
+  API --> CTRL --> SVC --> REPO --> PG
+```
+
+See [docs/architecture.md](docs/architecture.md) and the Architecture Decision Records:
+
+- [ADR 01 — Backend Stack & Drizzle ORM](docs/adr/01-stack-and-orm.md)
+- [ADR 02 — Atomic Seat Reservations & Cancellations](docs/adr/02-atomic-seats.md)
+- [ADR 03 — Integer Minor Units for Money](docs/adr/03-integer-money.md)
+- [ADR 04 — Bearer JWT & SessionStorage Trade-off](docs/adr/04-auth-token-storage.md)
+
+---
+
+## API Overview
+
+| Method   | Endpoint                    | Auth / Role                     | Purpose                                       |
+| :------- | :-------------------------- | :------------------------------ | :-------------------------------------------- |
+| `GET`    | `/api/health`               | Public                          | API & PostgreSQL health probe                 |
+| `GET`    | `/api/docs`                 | Public                          | Swagger UI & `/api/docs.json` OpenAPI spec    |
+| `POST`   | `/api/auth/register`        | Public                          | Register attendee (`USER` role enforced)      |
+| `POST`   | `/api/auth/login`           | Public                          | Authenticate & issue Bearer JWT               |
+| `GET`    | `/api/auth/me`              | JWT                             | Current authenticated user profile            |
+| `GET`    | `/api/events`               | JWT                             | List upcoming active events (paginated)       |
+| `GET`    | `/api/events/search`        | JWT (`ADMIN` for `includePast`) | Multi-filter search + range validation        |
+| `POST`   | `/api/events`               | `ADMIN`                         | Create event with normalized unique code      |
+| `PUT`    | `/api/events/:id`           | `ADMIN`                         | Update event metadata/price before start      |
+| `DELETE` | `/api/events/:id`           | `ADMIN`                         | Soft-delete event (409 if confirmed bookings) |
+| `POST`   | `/api/events/:id/book`      | JWT                             | Reserve integer tickets atomically            |
+| `POST`   | `/api/events/:id/add-seats` | `ADMIN`                         | Atomically increment available seats          |
+| `GET`    | `/api/bookings/me`          | JWT                             | Caller's booking history (newest first)       |
+| `POST`   | `/api/bookings/:id/cancel`  | Booking Owner                   | Cancel before start & restore seats once      |
+
+---
+
+## Local Setup (Backend & Frontend)
+
+### Prerequisites
 
 - Node.js `>= 22` and npm
-- Docker Desktop (for `docker compose up -d`)
+- Docker Desktop (or local PostgreSQL 17)
 
-## Run locally on Windows
+### 1. Start PostgreSQL (`stub_dev` + `stub_test`)
 
-Open Docker Desktop and start PowerShell in the repository root. For a fresh checkout, install the locked dependencies and create the local environment files once.
-
-```powershell
-npm ci
-npm --prefix backend ci
-npm --prefix frontend ci
-
-if (!(Test-Path backend/.env)) {
-  $signingKey = node -p "require('node:crypto').randomBytes(32).toString('hex')"
-  (Get-Content backend/.env.example) -replace '^JWT_SECRET=.*', "JWT_SECRET=$signingKey" |
-    Set-Content -Encoding ascii backend/.env
-}
-if (!(Test-Path frontend/.env)) { Copy-Item frontend/.env.example frontend/.env }
+```bash
+docker compose up -d
 ```
 
-Start PostgreSQL, apply any pending migrations to `stub_dev`, then start the API. Keep that terminal open.
+### 2. Configure Environment Files
 
-```powershell
-docker compose up -d --wait postgres
+```bash
+cp backend/.env.example backend/.env
+cp frontend/.env.example frontend/.env
+```
+
+_(In PowerShell: `Copy-Item backend\.env.example backend\.env; Copy-Item frontend\.env.example frontend\.env`)_
+
+### 3. Install, Migrate & Seed Database
+
+```bash
+npm ci --prefix backend
+npm ci --prefix frontend
 npm --prefix backend run db:migrate
-npm --prefix backend run dev
+npm --prefix backend run db:seed
 ```
 
-In a second PowerShell terminal at the repository root, start the frontend.
+### 4. Demo Accounts (Seeded by `db:seed`)
 
-```powershell
+- **Admin Operator**: `admin@stub.local` / `ChangeMe123!`
+- **Demo Attendee**: `user@stub.local` / `StubAttendee123!`
+
+### 5. Run Backend & Frontend Dev Servers
+
+```bash
+# Terminal 1 (API on http://localhost:3001)
+npm --prefix backend run dev
+
+# Terminal 2 (SPA on http://localhost:5173)
 npm --prefix frontend run dev
 ```
 
-Open the homepage on port 5173. The API health response should contain `"status": "ok"` and `"db": "up"`. [Stub homepage](http://localhost:5173/) · [API health](http://localhost:3001/api/health)
+---
 
-### Try a login
+## Running Tests
 
-Run this in a third PowerShell terminal. It creates a fresh local attendee, signs in with the same credentials and uses the returned token to load the profile.
+```bash
+# Format, lint, typecheck
+npm run format:check
+npm --prefix backend run lint && npm --prefix backend run typecheck
+npm --prefix frontend run lint && npm --prefix frontend run typecheck
 
-```powershell
-$api = 'http://localhost:3001/api'
-$credentials = @{
-  email = "demo-$([guid]::NewGuid().ToString('N'))@example.test"
-  password = [guid]::NewGuid().ToString('N')
-}
-$registration = ($credentials + @{ name = 'Stub Demo' }) | ConvertTo-Json
-Invoke-RestMethod "$api/auth/register" -Method Post -ContentType 'application/json' -Body $registration | Out-Null
-$session = Invoke-RestMethod "$api/auth/login" -Method Post -ContentType 'application/json' -Body ($credentials | ConvertTo-Json)
-(Invoke-RestMethod "$api/auth/me" -Headers @{ Authorization = "Bearer $($session.token)" }).user
-```
-
-The profile should show the attendee's ID, name, email and `USER` role. Opening the same profile URL without a token should return HTTP 401.
-
-### Run the tests
-
-With PostgreSQL running, use the following commands from the repository root. The integration fixtures reset data in the dedicated `stub_test` database. The default setup keeps manual demo accounts in `stub_dev`.
-
-```powershell
+# Backend unit + real Postgres integration + v8 coverage
 npm --prefix backend run test:coverage
-npm --prefix frontend test
+
+# Frontend Vitest + React Testing Library + MSW behavioral tests
+npm --prefix frontend run test
 ```
 
-To stop a dev server started in your terminal, press Ctrl+C. To stop this project's database and keep the data, run `docker compose stop postgres`.
+Full test & coverage output is documented in [docs/test-report.md](docs/test-report.md).
+
+---
+
+## Screenshots
+
+|                   Login Split Screen                    |                   Editorial Event Guide                   |
+| :-----------------------------------------------------: | :-------------------------------------------------------: |
+| ![Login Desktop](docs/screenshots/01-login-desktop.png) | ![Events Desktop](docs/screenshots/02-events-desktop.png) |
+
+|             Booking Drawer & Price Stepper              |           Perforated Stub & VOID Cancel            |
+| :-----------------------------------------------------: | :------------------------------------------------: |
+| ![Booking Sheet](docs/screenshots/03-booking-sheet.png) | ![Void Stub](docs/screenshots/06-booking-void.png) |
+
+|                   Admin Backstage Ledger                    |               Mobile Event Guide (375px)                |
+| :---------------------------------------------------------: | :-----------------------------------------------------: |
+| ![Admin Backstage](docs/screenshots/07-admin-backstage.png) | ![Events Mobile](docs/screenshots/02-events-mobile.png) |
+
+---
 
 ## My AI Usage
 
-_(To be completed in Phase 5 from `docs/ai-usage-notes.md` and developer reflection.)_
+### Tools & Workflow
+
+- **AI Assistants Used**: Antigravity (planning, backend TDD Slices 0–1, 3–12, editorial React SPA, E2E verification, and documentation) and OpenAI Codex (backend Slice 2 authentication/session implementation and Windows run verification).
+- **How AI Was Used**: All backend features were developed slice-by-slice under a strict `[RED] -> [GREEN] -> [REFACTOR]` TDD workflow documented in [docs/ai-usage-notes.md](docs/ai-usage-notes.md). The developer specified architecture boundaries, domain rules (INR paise integer pricing, lifetime-unique event codes, soft-delete blocking on confirmed bookings, owner-only cancellation, and editorial design tokens), reviewed every diff, and exported raw session prompts under `/prompts/`.
+- **Attribution**: AI-assisted commits carry `Co-authored-by` trailers; commits driven directly by developer review and refactoring omit AI trailers.
+
+### Personal Reflection
+
+> _[Developer Note — replace this block with your own personal reflection in your own words before final submission.]_
