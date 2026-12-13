@@ -18,6 +18,11 @@ const bookTicketsSchema = z
   })
   .strict();
 
+const listBookingsQuerySchema = z.object({
+  page: z.coerce.number().int().min(1).default(1),
+  limit: z.coerce.number().int().min(1).max(100).default(20),
+});
+
 export class BookingService {
   constructor(
     private readonly bookingRepository: BookingRepository,
@@ -51,7 +56,23 @@ export class BookingService {
     }
   }
 
-  listMyBookings(_userId: string, _query: unknown): Promise<BookingListResult> {
-    return Promise.reject(new Error('Not implemented'));
+  /**
+   * Lists only the authenticated caller's bookings sorted newest first with derived cancel eligibility.
+   */
+  async listMyBookings(userId: string, query: unknown): Promise<BookingListResult> {
+    const parsed = parseOrThrow(listBookingsQuerySchema, query ?? {}, 'Invalid booking pagination');
+    const now = this.clock.now();
+    const result = await this.bookingRepository.listByUser({
+      userId,
+      page: parsed.page,
+      limit: parsed.limit,
+    });
+
+    return {
+      items: result.items.map((record) => toBookingDto(record, now)),
+      total: result.total,
+      page: parsed.page,
+      limit: parsed.limit,
+    };
   }
 }

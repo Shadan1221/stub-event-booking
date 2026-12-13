@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, isNull, sql } from 'drizzle-orm';
+import { and, count, desc, eq, gt, gte, isNull, sql } from 'drizzle-orm';
 import type { AppDatabase } from '../db/drizzle.js';
 import { bookings, events } from '../db/schema.js';
 import type {
@@ -66,8 +66,37 @@ export class PgBookingRepository implements BookingRepository {
     });
   }
 
-  listByUser(_options: ListUserBookingsOptions): Promise<PaginatedBookings> {
-    return Promise.resolve({ items: [], total: 0 });
+  async listByUser(options: ListUserBookingsOptions): Promise<PaginatedBookings> {
+    const offset = (options.page - 1) * options.limit;
+    const whereClause = eq(bookings.userId, options.userId);
+    const [countRow] = await this.db.select({ total: count() }).from(bookings).where(whereClause);
+
+    const rows = await this.db
+      .select({
+        booking: bookings,
+        event: {
+          id: events.id,
+          code: events.code,
+          name: events.name,
+          venue: events.venue,
+          category: events.category,
+          startsAt: events.startsAt,
+          ticketPricePaise: events.ticketPricePaise,
+          seatsAvailable: events.seatsAvailable,
+          deletedAt: events.deletedAt,
+        },
+      })
+      .from(bookings)
+      .innerJoin(events, eq(bookings.eventId, events.id))
+      .where(whereClause)
+      .orderBy(desc(bookings.bookedAt), desc(bookings.id))
+      .limit(options.limit)
+      .offset(offset);
+
+    return {
+      items: rows,
+      total: countRow?.total ?? 0,
+    };
   }
 
   private async diagnoseBookFailure(
