@@ -2,7 +2,7 @@
 
 > Editorial gig guide & event ticket booking platform built with strict TypeScript, Express 5, Drizzle + PostgreSQL, and React + Tailwind CSS v4.
 
-_Status: Phase 1 bootstrap skeleton. Architecture diagrams, live screenshots, test/coverage report, and full setup instructions will be completed across Phases 2–5._
+The API supports health checks, registration, login and authenticated profile lookup. The React homepage currently displays the Stub scaffold. Event listings and booking screens are planned.
 
 ## Repository Layout
 
@@ -17,19 +17,67 @@ _Status: Phase 1 bootstrap skeleton. Architecture diagrams, live screenshots, te
 - Node.js `>= 22` and npm
 - Docker Desktop (for `docker compose up -d`)
 
-## Quick Start (Skeleton)
+## Run locally on Windows
 
-1. Start PostgreSQL:
-   ```bash
-   docker compose up -d
-   ```
-2. Configure environment files from `.env.example` in `backend/` and `frontend/`.
-3. Install dependencies:
-   ```bash
-   npm install
-   npm --prefix backend install
-   npm --prefix frontend install
-   ```
+Open Docker Desktop and start PowerShell in the repository root. For a fresh checkout, install the locked dependencies and create the local environment files once.
+
+```powershell
+npm ci
+npm --prefix backend ci
+npm --prefix frontend ci
+
+if (!(Test-Path backend/.env)) {
+  $signingKey = node -p "require('node:crypto').randomBytes(32).toString('hex')"
+  (Get-Content backend/.env.example) -replace '^JWT_SECRET=.*', "JWT_SECRET=$signingKey" |
+    Set-Content -Encoding ascii backend/.env
+}
+if (!(Test-Path frontend/.env)) { Copy-Item frontend/.env.example frontend/.env }
+```
+
+Start PostgreSQL, apply any pending migrations to `stub_dev`, then start the API. Keep that terminal open.
+
+```powershell
+docker compose up -d --wait postgres
+npm --prefix backend run db:migrate
+npm --prefix backend run dev
+```
+
+In a second PowerShell terminal at the repository root, start the frontend.
+
+```powershell
+npm --prefix frontend run dev
+```
+
+Open the homepage on port 5173. The API health response should contain `"status": "ok"` and `"db": "up"`. [Stub homepage](http://localhost:5173/) · [API health](http://localhost:3001/api/health)
+
+### Try a login
+
+Run this in a third PowerShell terminal. It creates a fresh local attendee, signs in with the same credentials and uses the returned token to load the profile.
+
+```powershell
+$api = 'http://localhost:3001/api'
+$credentials = @{
+  email = "demo-$([guid]::NewGuid().ToString('N'))@example.test"
+  password = [guid]::NewGuid().ToString('N')
+}
+$registration = ($credentials + @{ name = 'Stub Demo' }) | ConvertTo-Json
+Invoke-RestMethod "$api/auth/register" -Method Post -ContentType 'application/json' -Body $registration | Out-Null
+$session = Invoke-RestMethod "$api/auth/login" -Method Post -ContentType 'application/json' -Body ($credentials | ConvertTo-Json)
+(Invoke-RestMethod "$api/auth/me" -Headers @{ Authorization = "Bearer $($session.token)" }).user
+```
+
+The profile should show the attendee's ID, name, email and `USER` role. Opening the same profile URL without a token should return HTTP 401.
+
+### Run the tests
+
+With PostgreSQL running, use the following commands from the repository root. The integration fixtures reset data in the dedicated `stub_test` database. The default setup keeps manual demo accounts in `stub_dev`.
+
+```powershell
+npm --prefix backend run test:coverage
+npm --prefix frontend test
+```
+
+To stop a dev server started in your terminal, press Ctrl+C. To stop this project's database and keep the data, run `docker compose stop postgres`.
 
 ## My AI Usage
 

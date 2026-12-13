@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { EmailTakenError, InvalidCredentialsError, UnauthorizedError } from '../domain/errors.js';
-import { toPublicUser, type PublicUser } from '../domain/user.js';
+import { toPublicUser, type PublicUser, type User } from '../domain/user.js';
 import { parseOrThrow } from '../domain/validation.js';
 import type { UserRepository } from '../repositories/userRepository.js';
 import type { PasswordHasher, TokenService } from './ports.js';
@@ -65,13 +65,10 @@ export class AuthService {
       role: 'USER',
     });
 
-    const token = this.tokenService.sign({ sub: created.id, role: created.role });
-    return {
-      token,
-      user: toPublicUser(created),
-    };
+    return this.issueSession(created);
   }
 
+  /** Checks the supplied credentials and issues a session for the stored account. */
   async login(input: unknown): Promise<AuthResult> {
     const { email, password } = parseOrThrow(loginSchema, input, 'Invalid login payload');
     const user = await this.userRepository.findByEmail(email);
@@ -83,12 +80,10 @@ export class AuthService {
     if (!(await this.passwordHasher.verify(user.passwordHash, password))) {
       throw new InvalidCredentialsError();
     }
-    return {
-      token: this.tokenService.sign({ sub: user.id, role: user.role }),
-      user: toPublicUser(user),
-    };
+    return this.issueSession(user);
   }
 
+  /** Resolves the signed subject to its current profile and role on each protected request. */
   async authenticate(token: string): Promise<PublicUser> {
     let userId: string;
     try {
@@ -99,5 +94,12 @@ export class AuthService {
     const user = await this.userRepository.findById(userId);
     if (!user) throw new UnauthorizedError();
     return toPublicUser(user);
+  }
+
+  private issueSession(user: User): AuthResult {
+    return {
+      token: this.tokenService.sign({ sub: user.id, role: user.role }),
+      user: toPublicUser(user),
+    };
   }
 }

@@ -54,3 +54,7 @@ Codex wrote the RED integration tests and the two middleware stubs. The tests us
 The developer approved the RED co-author trailer and requested a push to GitHub. Codex verified the trailer and the remote `main` commit (`2fb3ac6`).
 
 For GREEN, Codex implemented login, bearer authentication, role checks and the profile endpoint. Role checks use the current database record. Registration and login share the credential-attempt limit. On the dedicated test database, all 29 backend tests passed. Coverage for the configured domain and service files was 98.21% statements, 93.75% branches, 100% functions and 100% lines. Backend lint, typecheck and build also passed.
+
+The developer approved the GREEN trailer and requested local run instructions. Codex recorded the GREEN commit (`d51fe3f`), extracted the common session response used by registration and login, documented the service methods and added a test for a signed session whose account is absent. All 30 backend tests and the frontend scaffold test passed. The configured domain and service files reached 100% across all four coverage metrics. Backend lint, typecheck and build passed.
+
+Codex added the Windows walkthrough to the README and exercised it on the developer's machine. PostgreSQL reported healthy, the development migration succeeded and the homepage returned HTTP 200. A disposable attendee registered and logged in, the token loaded its public profile and the same endpoint returned 401 without a token.
