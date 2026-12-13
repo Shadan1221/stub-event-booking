@@ -105,3 +105,10 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
   - `[GREEN]`: Implemented `BookingService.book`, `PgBookingRepository.bookAtomic` (single-transaction conditional `UPDATE ... WHERE seats_available >= n AND starts_at > now` + price-snapshot insert), and wired `PgEventRepository.hasConfirmedBookings` to `bookings`.
   - `[REFACTOR]`: Extracted shared `uuidParamSchema` and `strictPositiveIntSchema` validators in `validation.ts`, split `diagnoseBookFailure` in `PgBookingRepository`, and added DTO state unit coverage (`100%` domain/service statements & lines).
 - **Developer reviewed / changed**: Confirmed exact price snapshot invariance across admin edits, delete protection while bookings are confirmed, and strict integer rejection (`'2'`, `2.5`, `0`, `-1`, `null`).
+
+## Phase 2 — Slice 9 (`POST /api/events/:id/add-seats`)
+
+- **AI generated (Antigravity)**:
+  - `[RED]`: Added `EventRepository.addSeats` interface + controller/router/service stubs and unit + Postgres integration suites (`eventAddSeats.test.ts`).
+  - `[GREEN]`: Implemented `EventService.addSeats` (`strictPositiveIntSchema`, `ADMIN` guard, started-event check) and `PgEventRepository.addSeats` SQL atomic increment.
+- **Developer reviewed / changed**: Extracted shared `requireUpcomingEvent` guard across `update` and `addSeats` (`[REFACTOR]`) and kept developer-only attribution on the refactor commit.

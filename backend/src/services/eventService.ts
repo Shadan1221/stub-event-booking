@@ -179,10 +179,11 @@ export class EventService {
       this.ensureFutureStartTime(parsed.startsAt, now);
     }
 
-    const existing = await this.requireExistingEvent(eventId);
-    if (existing.startsAt.getTime() <= now.getTime()) {
-      throw new EventAlreadyStartedError('Cannot update an event that has already started');
-    }
+    const existing = await this.requireUpcomingEvent(
+      eventId,
+      now,
+      'Cannot update an event that has already started',
+    );
 
     if (parsed.code !== undefined && parsed.code !== existing.code) {
       const taken = await this.eventRepository.findByCode(parsed.code);
@@ -224,18 +225,31 @@ export class EventService {
   async addSeats(id: unknown, input: unknown): Promise<EventDto> {
     const eventId = parseOrThrow(eventIdSchema, id, 'Invalid event ID');
     const parsed = parseOrThrow(addSeatsSchema, input, 'Invalid add-seats payload');
-    const existing = await this.requireExistingEvent(eventId);
     const now = this.clock.now();
 
-    if (existing.startsAt.getTime() <= now.getTime()) {
-      throw new EventAlreadyStartedError('Cannot add seats to an event that has already started');
-    }
+    await this.requireUpcomingEvent(
+      eventId,
+      now,
+      'Cannot add seats to an event that has already started',
+    );
 
     const updated = await this.eventRepository.addSeats(eventId, parsed.seats, now);
     if (!updated) {
       throw new EventNotFoundError(eventId);
     }
     return toEventDto(updated, now);
+  }
+
+  private async requireUpcomingEvent(
+    eventId: string,
+    now: Date,
+    startedMessage: string,
+  ): Promise<Event> {
+    const existing = await this.requireExistingEvent(eventId);
+    if (existing.startsAt.getTime() <= now.getTime()) {
+      throw new EventAlreadyStartedError(startedMessage);
+    }
+    return existing;
   }
 
   private async requireExistingEvent(eventId: string): Promise<Event> {
