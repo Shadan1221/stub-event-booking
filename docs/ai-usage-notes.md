@@ -33,3 +33,13 @@ This file tracks per-phase and per-slice factual collaboration notes (what the A
 - **CI feedback caught & fixed**:
   - Pushing `1c40792` triggered GitHub Actions CI and exposed three baseline gaps: `SystemClock.now()` in `src/domain/clock.ts` had 0% coverage (bringing `src/domain/` below the 90% threshold), `frontend/src` did not exist yet for `tsc -b` / `vitest`, and `actions/*@v4` emitted Node 20 deprecation warnings.
   - Added `backend/tests/unit/clock.test.ts` (raising `src/domain/` coverage to 100%), added a minimal Vite/React entrypoint (`frontend/src/*` + `vite-env.d.ts` for strict CSS side-effect import typing) with a baseline RTL smoke test, and upgraded workflow actions to `v7`.
+
+## Phase 2 — Slice 1 (`POST /api/auth/register`)
+
+- **AI generated**:
+  - `[RED]`: `users` Drizzle schema + migration (`0000_rapid_stature.sql`), `UserRepository` / `PasswordHasher` / `TokenService` ports, `AuthService` / `AuthController` / `PgUserRepository` stubs, 4 unit specs (`authRegister.test.ts`), and 2 PostgreSQL integration specs (`tests/integration/authRegister.test.ts`).
+  - `[GREEN]`: `Argon2PasswordHasher`, `JwtTokenService` (Zod-verified JWT claims), Zod-validated `AuthService.register` forcing `role: 'USER'`, `PgUserRepository` mapping SQLSTATE `23505` to `409 EMAIL_TAKEN`, and rate-limited `authRouter`.
+- **Caught & fixed**:
+  - Zod 4 deprecations (`z.email()`, `z.treeifyError`), `express-rate-limit` v8 `limit` option, and `JwtPayload` index signature `any` leak fixed via Zod claim parsing.
+  - Located Docker Desktop CLI under `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin` and started `stub-postgres`.
+- **Developer reviewed / changed**: Approved `fix(ci)` (`6867b20`, without co-author trailer), approved Slice 1 trailer progression (`yes to all for this slice`), and started Docker Desktop.

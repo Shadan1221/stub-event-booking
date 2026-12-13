@@ -10,6 +10,7 @@ export default defineConfig({
       provider: 'v8',
       reporter: ['text', 'json-summary', 'html'],
       include: ['src/domain/**/*.ts', 'src/services/**/*.ts'],
+      exclude: ['src/services/ports.ts'],
       thresholds: {
         lines: 90,
         functions: 90,

@@ -4,51 +4,39 @@ import { createApp } from '../../src/app.js';
 import type { Clock } from '../../src/domain/clock.js';
 import { PgHealthProbe } from '../../src/db/pool.js';
 import { PgUserRepository } from '../../src/repositories/pgUserRepository.js';
+import { Argon2PasswordHasher } from '../../src/services/argon2PasswordHasher.js';
 import { AuthService } from '../../src/services/authService.js';
-import type { AuthTokenPayload, PasswordHasher, TokenService } from '../../src/services/ports.js';
+import { JwtTokenService } from '../../src/services/jwtTokenService.js';
 import { setupTestDb, type TestDbContext } from './helpers/testDb.js';
 
 const fixedClock: Clock = {
   now: () => new Date('2026-12-13T10:00:00.000Z'),
 };
 
-class StubHasher implements PasswordHasher {
-  hash(plain: string): Promise<string> {
-    return Promise.resolve(`$argon2id$stub$${plain}`);
-  }
-  verify(hash: string, plain: string): Promise<boolean> {
-    return Promise.resolve(hash === `$argon2id$stub$${plain}`);
-  }
-}
-
-class StubTokens implements TokenService {
-  sign(payload: AuthTokenPayload): string {
-    return `jwt.${payload.sub}.${payload.role}`;
-  }
-  verify(token: string): AuthTokenPayload {
-    const [, sub = '', role = 'USER'] = token.split('.');
-    return { sub, role: role as AuthTokenPayload['role'] };
-  }
-}
+const testJwtSecret = 'integration-test-jwt-secret-at-least-32-chars';
 
 describe('POST /api/auth/register (Postgres integration)', () => {
-  let ctx: TestDbContext;
+  let ctx: TestDbContext | undefined;
 
   beforeAll(async () => {
     ctx = await setupTestDb();
   });
 
   beforeEach(async () => {
-    await ctx.truncateAll();
+    await ctx?.truncateAll();
   });
 
   afterAll(async () => {
-    await ctx.close();
+    await ctx?.close();
   });
 
   it('persists user with USER role, hides passwordHash, and rejects duplicate email with 409', async () => {
+    if (!ctx) {
+      throw new Error('Test DB not initialized');
+    }
     const userRepo = new PgUserRepository(ctx.db);
-    const authService = new AuthService(userRepo, new StubHasher(), new StubTokens());
+    const tokenService = new JwtTokenService(testJwtSecret, '1h');
+    const authService = new AuthService(userRepo, new Argon2PasswordHasher(), tokenService);
     const app = createApp({
       clock: fixedClock,
       dbProbe: new PgHealthProbe(ctx.pool),
@@ -73,8 +61,12 @@ describe('POST /api/auth/register (Postgres integration)', () => {
         role: 'USER',
       },
     });
-    const body = res1.body as { user: Record<string, unknown> };
+    const body = res1.body as { token: string; user: Record<string, unknown> };
     expect(body.user['passwordHash']).toBeUndefined();
+    expect(tokenService.verify(body.token)).toEqual({
+      sub: body.user['id'],
+      role: 'USER',
+    });
 
     const resDup = await request(app).post('/api/auth/register').send({
       name: 'Zoya Duplicate',
@@ -92,8 +84,15 @@ describe('POST /api/auth/register (Postgres integration)', () => {
   });
 
   it('returns 400 VALIDATION_ERROR on invalid payload', async () => {
+    if (!ctx) {
+      throw new Error('Test DB not initialized');
+    }
     const userRepo = new PgUserRepository(ctx.db);
-    const authService = new AuthService(userRepo, new StubHasher(), new StubTokens());
+    const authService = new AuthService(
+      userRepo,
+      new Argon2PasswordHasher(),
+      new JwtTokenService(testJwtSecret, '1h'),
+    );
     const app = createApp({
       clock: fixedClock,
       dbProbe: new PgHealthProbe(ctx.pool),
