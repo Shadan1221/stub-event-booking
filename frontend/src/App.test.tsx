@@ -1,10 +1,11 @@
-import { render, screen } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { App } from './App.tsx';
+import { renderWithProviders } from './test/renderWithProviders.tsx';
 
-describe('App scaffold', () => {
-  it('renders the Stub title', () => {
-    render(<App />);
-    expect(screen.getByRole('heading', { name: /stub/i })).toBeInTheDocument();
+describe('App entry', () => {
+  it('renders the Stub editorial box office masthead on /login', () => {
+    renderWithProviders(<App />, { initialEntries: ['/login'] });
+    expect(screen.getByRole('heading', { name: /Sign in to Stub/i })).toBeInTheDocument();
   });
 });
