@@ -10,7 +10,7 @@ import {
 } from '../domain/errors.js';
 import { normalizeEventCode, toEventDto, type Event, type EventDto } from '../domain/event.js';
 import type { UserRole } from '../domain/user.js';
-import { parseOrThrow, uuidParamSchema } from '../domain/validation.js';
+import { parseOrThrow, strictPositiveIntSchema, uuidParamSchema } from '../domain/validation.js';
 import type { EventListResult, EventRepository } from '../repositories/eventRepository.js';
 
 const createEventSchema = z.object({
@@ -85,6 +85,12 @@ const updateEventSchema = createEventSchema
   .refine((obj) => Object.keys(obj).length > 0, {
     error: 'At least one editable field must be provided',
   });
+
+const addSeatsSchema = z
+  .object({
+    seats: strictPositiveIntSchema('Seats'),
+  })
+  .strict();
 
 /**
  * Coordinates event catalogue creation and lifecycle business rules.
@@ -212,8 +218,24 @@ export class EventService {
     }
   }
 
-  addSeats(_id: unknown, _input: unknown): Promise<EventDto> {
-    return Promise.reject(new Error('Not implemented'));
+  /**
+   * Atomically increments seatsAvailable for an active future event.
+   */
+  async addSeats(id: unknown, input: unknown): Promise<EventDto> {
+    const eventId = parseOrThrow(eventIdSchema, id, 'Invalid event ID');
+    const parsed = parseOrThrow(addSeatsSchema, input, 'Invalid add-seats payload');
+    const existing = await this.requireExistingEvent(eventId);
+    const now = this.clock.now();
+
+    if (existing.startsAt.getTime() <= now.getTime()) {
+      throw new EventAlreadyStartedError('Cannot add seats to an event that has already started');
+    }
+
+    const updated = await this.eventRepository.addSeats(eventId, parsed.seats, now);
+    if (!updated) {
+      throw new EventNotFoundError(eventId);
+    }
+    return toEventDto(updated, now);
   }
 
   private async requireExistingEvent(eventId: string): Promise<Event> {

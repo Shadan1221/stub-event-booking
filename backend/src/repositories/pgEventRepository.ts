@@ -1,4 +1,4 @@
-import { and, asc, count, desc, eq, gt, gte, ilike, isNull, lte, type SQL } from 'drizzle-orm';
+import { and, asc, count, desc, eq, gt, gte, ilike, isNull, lte, sql, type SQL } from 'drizzle-orm';
 import type { AppDatabase } from '../db/drizzle.js';
 import { bookings, events } from '../db/schema.js';
 import { EventCodeTakenError } from '../domain/errors.js';
@@ -75,8 +75,16 @@ export class PgEventRepository implements EventRepository {
     }
   }
 
-  addSeats(_id: string, _seats: number, _updatedAt: Date): Promise<Event | null> {
-    return Promise.resolve(null);
+  async addSeats(id: string, seats: number, updatedAt: Date): Promise<Event | null> {
+    const [updated] = await this.db
+      .update(events)
+      .set({
+        seatsAvailable: sql`${events.seatsAvailable} + ${seats}`,
+        updatedAt,
+      })
+      .where(and(eq(events.id, id), isNull(events.deletedAt)))
+      .returning();
+    return updated ?? null;
   }
 
   async hasConfirmedBookings(eventId: string): Promise<boolean> {
