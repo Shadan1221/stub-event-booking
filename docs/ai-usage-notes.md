@@ -126,3 +126,10 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
   - `[RED]`: Added `BookingNotFoundError`, `BookingAlreadyCancelledError`, `cancelAtomic` repository interface, controller/router wiring, and unit + Postgres integration suites (`bookingCancel.test.ts`).
   - `[GREEN]`: Implemented conditional transactional flip + atomic seat restoration in `PgBookingRepository.cancelAtomic` and domain mapping in `BookingService.cancel`.
 - **Developer reviewed / changed**: Extracted shared `bookingEventSummaryColumns` projection in `PgBookingRepository` (`[REFACTOR]`) and kept developer-only attribution on the refactor commit.
+
+## Phase 2 — Slice 12 (Concurrency, OpenAPI `/api/docs`, Seed & Backend Gate)
+
+- **AI generated (Antigravity)**:
+  - `[RED]`: Added 20-way concurrent booking + 2-way double-cancel race Postgres integration test (`bookingConcurrency.test.ts`) and `/api/docs` + `/api/docs.json` contract tests (`openApiDocs.test.ts`).
+  - `[GREEN]`: Added OpenAPI 3.0.3 spec (`openApiSpec.ts`), Swagger UI mount in `app.ts`, and idempotent CLI seed (`src/db/seed.ts` with admin from env, demo user, and 21 events across all categories including sold-out and started).
+- **Developer reviewed / changed**: Verified full backend test/coverage gate (`>= 90%`), ran migrations + seed against `stub_dev`, and marked backend complete (`[REFACTOR]`).
