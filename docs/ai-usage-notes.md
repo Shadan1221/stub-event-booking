@@ -2,6 +2,11 @@
 
 This file tracks per-phase and per-slice factual collaboration notes (what the AI generated, what the developer reviewed/changed, and any issues caught). It serves as raw material for the **My AI Usage** section of `README.md`.
 
+## Collaboration Model (AI-Assisted Development)
+
+- **Developer direction & ownership**: The developer set all architectural constraints, SOLID boundaries, TDD (`[RED]` → `[GREEN]` → `[REFACTOR]`) rules, domain policies, visual design direction, git/trailer policies, and reviewed/approved every phase and slice checkpoint.
+- **AI-assisted implementation**: **Antigravity** (AI pair-programmer) drafted plans, generated scaffolding, tests, and implementation code under those instructions, verified checks against real command output, and flagged environment/dependency issues for developer decisions.
+
 ## Phase 0 — Planning & Architecture
 
 - **AI generated**: Checked local environment (`node v22.14.0`, `npm 10.9.2`, `git 2.45.1`), looked up verified npm versions (catching the TypeScript 7.0 vs `typescript-eslint` compiler-API incompatibility early), and drafted `implementation_plan.md` (SOLID layers, Drizzle PostgreSQL schema, atomic conditional seat updates, API contract, and editorial "Stub" frontend design) plus `task.md`.
@@ -24,4 +29,7 @@ This file tracks per-phase and per-slice factual collaboration notes (what the A
   - `[GREEN]`: Zod startup env validation, Helmet + CORS allowlist, `/api/health` readiness endpoint, and central `errorHandler`.
   - `[REFACTOR]`: Extracted `healthRouter`, added Pino logger with token/password redaction, `requestLogger` with `x-request-id`, `PgHealthProbe` (`pg.Pool`), `container.ts` composition root, and `server.ts` graceful shutdown.
 - **Caught & fixed**: ESLint 10 `no-useless-assignment` flagged `let dbUp = false` overwritten in `try/catch`; extracted `isDbHealthy` helper.
-- **Developer reviewed / changed**: _(pending Slice 0 checkpoint review)_
+- **Developer reviewed / changed**: Reviewed Slice 0 checkpoint, created the public repository (`https://github.com/Shadan1221/stub-event-booking`), and directed explicitly documenting the AI-assisted workflow (developer sets direction and reviews; AI implements).
+- **CI feedback caught & fixed**:
+  - Pushing `1c40792` triggered GitHub Actions CI and exposed three baseline gaps: `SystemClock.now()` in `src/domain/clock.ts` had 0% coverage (bringing `src/domain/` below the 90% threshold), `frontend/src` did not exist yet for `tsc -b` / `vitest`, and `actions/*@v4` emitted Node 20 deprecation warnings.
+  - Added `backend/tests/unit/clock.test.ts` (raising `src/domain/` coverage to 100%), added a minimal Vite/React entrypoint (`frontend/src/*` + `vite-env.d.ts` for strict CSS side-effect import typing) with a baseline RTL smoke test, and upgraded workflow actions to `v7`.
