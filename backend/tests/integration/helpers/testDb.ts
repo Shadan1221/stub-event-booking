@@ -3,7 +3,7 @@ import path from 'node:path';
 import type { Pool } from 'pg';
 import { createDrizzleDb, type AppDatabase } from '../../../src/db/drizzle.js';
 import { createDbPool } from '../../../src/db/pool.js';
-import { events, users } from '../../../src/db/schema.js';
+import { bookings, events, users } from '../../../src/db/schema.js';
 
 export interface TestDbContext {
   pool: Pool;
@@ -27,7 +27,7 @@ export async function setupTestDb(): Promise<TestDbContext> {
     pool,
     db,
     async truncateAll() {
-      await db.execute('TRUNCATE TABLE events, users RESTART IDENTITY CASCADE');
+      await db.execute('TRUNCATE TABLE bookings, events, users RESTART IDENTITY CASCADE');
     },
     async close() {
       await pool.end();
@@ -35,4 +35,4 @@ export async function setupTestDb(): Promise<TestDbContext> {
   };
 }
 
-export { events, users };
+export { bookings, events, users };

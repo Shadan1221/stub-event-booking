@@ -66,6 +66,17 @@ export class EventHasBookingsError extends ConflictError {
   }
 }
 
+export class InsufficientSeatsError extends ConflictError {
+  constructor(available: number, requested: number) {
+    super(
+      'INSUFFICIENT_SEATS',
+      available === 0
+        ? 'Event is sold out'
+        : `Only ${String(available)} seat(s) left; cannot book ${String(requested)}`,
+    );
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = 'Resource not found', code = 'NOT_FOUND') {
     super(404, code, message);

@@ -7,11 +7,13 @@ import { requireAuth } from './http/middleware/authorize.js';
 import { createErrorHandler, notFoundHandler } from './http/middleware/errorHandler.js';
 import { createRequestLogger } from './http/middleware/requestLogger.js';
 import { AuthController } from './http/controllers/authController.js';
+import { BookingController } from './http/controllers/bookingController.js';
 import { EventController } from './http/controllers/eventController.js';
 import { createAuthRouter } from './http/routes/authRouter.js';
 import { createEventRouter } from './http/routes/eventRouter.js';
 import { createHealthRouter, type DbHealthProbe } from './http/routes/healthRouter.js';
 import type { AuthService } from './services/authService.js';
+import type { BookingService } from './services/bookingService.js';
 import type { EventService } from './services/eventService.js';
 
 export type { DbHealthProbe };
@@ -23,6 +25,7 @@ export interface AppDependencies {
   logger?: Logger;
   authService?: AuthService;
   eventService?: EventService;
+  bookingService?: BookingService;
   authRateLimitMax?: number;
 }
 
@@ -58,9 +61,16 @@ export function createApp(deps: AppDependencies): Express {
     );
 
     if (deps.eventService) {
+      const bookingController = deps.bookingService
+        ? new BookingController(deps.bookingService)
+        : undefined;
       app.use(
         '/api/events',
-        createEventRouter(new EventController(deps.eventService), requireAuth(deps.authService)),
+        createEventRouter(
+          new EventController(deps.eventService),
+          requireAuth(deps.authService),
+          bookingController,
+        ),
       );
     }
   }
