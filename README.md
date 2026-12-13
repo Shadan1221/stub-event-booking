@@ -154,4 +154,6 @@ Full test & coverage output is documented in [docs/test-report.md](docs/test-rep
 
 ### Personal Reflection
 
-> _[Developer Note — replace this block with your own personal reflection in your own words before final submission.]_
+Working with AI assistants in a strict Red-Green-Refactor loop felt much closer to pair programming than code generation. Whenever I gave clear upfront constraints—like storing money in integer paise, enforcing lifetime-unique event codes even after soft deletes, or requiring single-statement atomic Postgres updates instead of read-then-write checks—the generated code stayed focused and testable. When a task was left too broad (such as an early multi-slice draft test file), it was harder to defend and had to be scaled back into small vertical slices.
+
+The biggest takeaway for me was how much of the engineering still sits in verification and taste. Writing integration tests against real PostgreSQL caught edge cases that mocked unit tests alone would miss, such as concurrent seat exhaustion, SQL `23505` duplicate handling, and owner-only cancellation guards. On the frontend, pushing away from generic dashboard cards toward printed ticket stubs, local-timezone date blocks, and explicit disabled button reasons made the product feel intentional and easy to walk through line by line.
