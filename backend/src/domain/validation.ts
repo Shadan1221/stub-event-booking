@@ -15,6 +15,13 @@ export function strictPositiveIntSchema(fieldName: string) {
     .min(1, `${fieldName} must be at least 1`);
 }
 
+export function createPaginationSchema(defaultLimit = 12) {
+  return z.object({
+    page: z.coerce.number().int().min(1).default(1),
+    limit: z.coerce.number().int().min(1).max(100).default(defaultLimit),
+  });
+}
+
 /**
  * Validates unknown input against a Zod schema and maps failures into domain ValidationError.
  */

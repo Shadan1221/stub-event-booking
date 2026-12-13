@@ -118,7 +118,7 @@ describe('BookingService.listMyBookings', () => {
   });
 
   it('returns only own bookings sorted newest first with derived cancellable flags', async () => {
-    const result = await service.listMyBookings(ownerId, {});
+    const result = await service.listMyBookings(ownerId, undefined);
 
     expect(result.total).toBe(2);
     expect(result.page).toBe(1);

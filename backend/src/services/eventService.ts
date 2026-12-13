@@ -10,7 +10,12 @@ import {
 } from '../domain/errors.js';
 import { normalizeEventCode, toEventDto, type Event, type EventDto } from '../domain/event.js';
 import type { UserRole } from '../domain/user.js';
-import { parseOrThrow, strictPositiveIntSchema, uuidParamSchema } from '../domain/validation.js';
+import {
+  createPaginationSchema,
+  parseOrThrow,
+  strictPositiveIntSchema,
+  uuidParamSchema,
+} from '../domain/validation.js';
 import type { EventListResult, EventRepository } from '../repositories/eventRepository.js';
 
 const createEventSchema = z.object({
@@ -28,9 +33,7 @@ const createEventSchema = z.object({
   seatsAvailable: z.number().int().min(0),
 });
 
-const paginationSortSchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(12),
+const paginationSortSchema = createPaginationSchema(12).extend({
   sort: z
     .enum(['startsAt:asc', 'startsAt:desc', 'price:asc', 'price:desc'])
     .default('startsAt:asc'),

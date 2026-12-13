@@ -6,7 +6,12 @@ import {
   EventNotFoundError,
   InsufficientSeatsError,
 } from '../domain/errors.js';
-import { parseOrThrow, strictPositiveIntSchema, uuidParamSchema } from '../domain/validation.js';
+import {
+  createPaginationSchema,
+  parseOrThrow,
+  strictPositiveIntSchema,
+  uuidParamSchema,
+} from '../domain/validation.js';
 import type { BookingListResult, BookingRepository } from '../repositories/bookingRepository.js';
 
 const eventIdSchema = uuidParamSchema('event ID');
@@ -18,10 +23,7 @@ const bookTicketsSchema = z
   })
   .strict();
 
-const listBookingsQuerySchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
-});
+const listBookingsQuerySchema = createPaginationSchema(20);
 
 export class BookingService {
   constructor(

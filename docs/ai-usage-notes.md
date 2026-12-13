@@ -112,3 +112,10 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
   - `[RED]`: Added `EventRepository.addSeats` interface + controller/router/service stubs and unit + Postgres integration suites (`eventAddSeats.test.ts`).
   - `[GREEN]`: Implemented `EventService.addSeats` (`strictPositiveIntSchema`, `ADMIN` guard, started-event check) and `PgEventRepository.addSeats` SQL atomic increment.
 - **Developer reviewed / changed**: Extracted shared `requireUpcomingEvent` guard across `update` and `addSeats` (`[REFACTOR]`) and kept developer-only attribution on the refactor commit.
+
+## Phase 2 — Slice 10 (`GET /api/bookings/me`)
+
+- **AI generated (Antigravity)**:
+  - `[RED]`: Added `BookingRepository.listByUser`, `createBookingRouter`, `BookingController.listMine`, and unit + Postgres integration tests (`bookingListMine.test.ts`).
+  - `[GREEN]`: Implemented `PgBookingRepository.listByUser` (`innerJoin` preserving deleted events, `bookedAt DESC, id DESC`) and `BookingService.listMyBookings`.
+- **Developer reviewed / changed**: Extracted `createPaginationSchema` in `validation.ts` (`[REFACTOR]`) and verified owner isolation with developer-only refactor attribution.
