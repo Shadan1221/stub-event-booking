@@ -82,3 +82,11 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
   - `[GREEN]`: Escaped `ILIKE` filters, date/price range filtering, reversed-range `ValidationError`, and `ADMIN`-only `includePast=true` (`403` for `USER`).
   - `[REFACTOR]`: Extracted `parseBooleanFlag` helper and added blank-query / invalid-flag edge coverage.
 - **Developer reviewed / changed**: Search defaults (upcoming-only for attendees, `403` on attendee `includePast`) and developer-only `[REFACTOR]` commit attribution applied.
+
+## Phase 2 — Slice 6 (`PUT /api/events/:id`)
+
+- **AI generated (Antigravity)**:
+  - `[RED]`: `findById`/`update` stubs, `EventAlreadyStartedError`/`EventNotFoundError`, 4 unit specs (`eventUpdate.test.ts`), and 1 Postgres integration suite (`tests/integration/eventUpdate.test.ts`).
+  - `[GREEN]`: `updateEventSchema` (`.omit({ seatsAvailable: true }).partial().strict()`), UUID validation, future start-time check, started-event 409 lock, self-code exclusion, and Drizzle update with 23505 handling.
+  - `[REFACTOR]`: Extracted shared `ensureFutureStartTime` helper and added concurrent-delete race unit coverage.
+- **Developer reviewed / changed**: Verified partial/full `PUT` support with strict `seatsAvailable` rejection.

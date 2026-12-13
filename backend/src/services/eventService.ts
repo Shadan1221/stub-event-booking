@@ -100,10 +100,7 @@ export class EventService {
   async create(input: unknown): Promise<EventDto> {
     const parsed = parseOrThrow(createEventSchema, input, 'Invalid event payload');
     const now = this.clock.now();
-
-    if (parsed.startsAt.getTime() <= now.getTime()) {
-      throw new ValidationError('Event start time must be in the future');
-    }
+    this.ensureFutureStartTime(parsed.startsAt, now);
 
     const existing = await this.eventRepository.findByCode(parsed.code);
     if (existing) {
@@ -171,8 +168,8 @@ export class EventService {
     const parsed = parseOrThrow(updateEventSchema, input, 'Invalid event update payload');
     const now = this.clock.now();
 
-    if (parsed.startsAt && parsed.startsAt.getTime() <= now.getTime()) {
-      throw new ValidationError('Event start time must be in the future');
+    if (parsed.startsAt) {
+      this.ensureFutureStartTime(parsed.startsAt, now);
     }
 
     const existing = await this.eventRepository.findById(eventId);
@@ -198,6 +195,12 @@ export class EventService {
       throw new EventNotFoundError(eventId);
     }
     return toEventDto(updated, now);
+  }
+
+  private ensureFutureStartTime(startsAt: Date, now: Date): void {
+    if (startsAt.getTime() <= now.getTime()) {
+      throw new ValidationError('Event start time must be in the future');
+    }
   }
 
   private toPaginatedResponse(

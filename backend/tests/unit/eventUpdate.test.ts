@@ -158,5 +158,18 @@ describe('EventService.update', () => {
     await expect(service.update(pastId, { name: 'Too late' })).rejects.toBeInstanceOf(
       EventAlreadyStartedError,
     );
+
+    const raceRepo: EventRepository = {
+      findById: (id) => repo.findById(id),
+      findByCode: (code) => repo.findByCode(code),
+      create: (input) => repo.create(input),
+      update: () => Promise.resolve(null),
+      listUpcoming: (opts) => repo.listUpcoming(opts),
+      searchEvents: (opts) => repo.searchEvents(opts),
+    };
+    const raceService = new EventService(raceRepo, fixedClock);
+    await expect(raceService.update(id1, { name: 'Race' })).rejects.toBeInstanceOf(
+      EventNotFoundError,
+    );
   });
 });
