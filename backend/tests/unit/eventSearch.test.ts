@@ -152,5 +152,14 @@ describe('EventService.search', () => {
     await expect(service.search({ minPrice: '-5' }, 'USER')).rejects.toBeInstanceOf(
       ValidationError,
     );
+    await expect(service.search({ includePast: 'maybe' }, 'ADMIN')).rejects.toBeInstanceOf(
+      ValidationError,
+    );
+
+    const blankFilters = await service.search(
+      { name: '   ', venue: '', category: '', minPrice: '', includePast: '' },
+      'USER',
+    );
+    expect(blankFilters.total).toBe(2);
   });
 });

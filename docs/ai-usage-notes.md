@@ -74,3 +74,11 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
   - `[GREEN]`: Drizzle upcoming/non-deleted query with `count()`, sorting, and pagination.
   - `[REFACTOR]`: Extracted shared `paginationSortSchema` and `toPaginatedResponse` helper for reuse in Slice 5 search; verified 44/44 tests at 100% domain/service coverage.
 - **Developer reviewed / changed**: Verified pagination contract (`items`, `total`, `page`, `limit`).
+
+## Phase 2 — Slice 5 (`GET /api/events/search`)
+
+- **AI generated (Antigravity)**:
+  - `[RED]`: `searchEvents` repository/service/controller stubs, 3 unit specs (`eventSearch.test.ts`), and 2 Postgres integration specs (`tests/integration/eventSearch.test.ts`).
+  - `[GREEN]`: Escaped `ILIKE` filters, date/price range filtering, reversed-range `ValidationError`, and `ADMIN`-only `includePast=true` (`403` for `USER`).
+  - `[REFACTOR]`: Extracted `parseBooleanFlag` helper and added blank-query / invalid-flag edge coverage.
+- **Developer reviewed / changed**: Search defaults (upcoming-only for attendees, `403` on attendee `includePast`) and developer-only `[REFACTOR]` commit attribution applied.

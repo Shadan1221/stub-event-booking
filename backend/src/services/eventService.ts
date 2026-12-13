@@ -36,6 +36,12 @@ const emptyToUndefined = (val: unknown): unknown => {
   return val;
 };
 
+const parseBooleanFlag = (val: unknown): unknown => {
+  if (val === 'true' || val === true) return true;
+  if (val === 'false' || val === false || val === undefined || val === '') return false;
+  return val;
+};
+
 const optionalTextFilter = z.preprocess(emptyToUndefined, z.string().trim().min(1).optional());
 const optionalPriceFilter = z.preprocess(
   emptyToUndefined,
@@ -60,15 +66,7 @@ const searchEventsSchema = paginationSortSchema.extend({
   to: optionalDateFilter,
   minPrice: optionalPriceFilter,
   maxPrice: optionalPriceFilter,
-  includePast: z.preprocess(
-    (val) =>
-      val === 'true' || val === true
-        ? true
-        : val === 'false' || val === false || val === undefined || val === ''
-          ? false
-          : val,
-    z.boolean(),
-  ),
+  includePast: z.preprocess(parseBooleanFlag, z.boolean()),
 });
 
 /**
