@@ -90,3 +90,10 @@ Codex added the Windows walkthrough to the README and exercised it on the develo
   - `[GREEN]`: `updateEventSchema` (`.omit({ seatsAvailable: true }).partial().strict()`), UUID validation, future start-time check, started-event 409 lock, self-code exclusion, and Drizzle update with 23505 handling.
   - `[REFACTOR]`: Extracted shared `ensureFutureStartTime` helper and added concurrent-delete race unit coverage.
 - **Developer reviewed / changed**: Verified partial/full `PUT` support with strict `seatsAvailable` rejection.
+
+## Phase 2 — Slice 7 (`DELETE /api/events/:id`)
+
+- **AI generated (Antigravity)**:
+  - `[RED]`: Added `EventHasBookingsError`, repository stubs (`hasConfirmedBookings`, `softDelete`), controller/router wiring, 5 unit tests (`eventDelete.test.ts`), and 1 Postgres integration suite (`tests/integration/eventDelete.test.ts`).
+  - `[GREEN]`: Implemented soft-delete service check and `PgEventRepository.softDelete`, verifying code preservation and `404` exclusion across queries.
+- **Developer reviewed / changed**: Extracted shared `requireExistingEvent` helper in `EventService` (`[REFACTOR]`) and logged developer-only attribution on the refactor commit per commit mix guidelines.

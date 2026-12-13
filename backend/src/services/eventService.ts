@@ -173,10 +173,7 @@ export class EventService {
       this.ensureFutureStartTime(parsed.startsAt, now);
     }
 
-    const existing = await this.eventRepository.findById(eventId);
-    if (!existing) {
-      throw new EventNotFoundError(eventId);
-    }
+    const existing = await this.requireExistingEvent(eventId);
     if (existing.startsAt.getTime() <= now.getTime()) {
       throw new EventAlreadyStartedError('Cannot update an event that has already started');
     }
@@ -203,10 +200,7 @@ export class EventService {
    */
   async delete(id: unknown): Promise<void> {
     const eventId = parseOrThrow(eventIdSchema, id, 'Invalid event ID');
-    const existing = await this.eventRepository.findById(eventId);
-    if (!existing) {
-      throw new EventNotFoundError(eventId);
-    }
+    await this.requireExistingEvent(eventId);
     if (await this.eventRepository.hasConfirmedBookings(eventId)) {
       throw new EventHasBookingsError(eventId);
     }
@@ -216,6 +210,14 @@ export class EventService {
     if (!deleted) {
       throw new EventNotFoundError(eventId);
     }
+  }
+
+  private async requireExistingEvent(eventId: string): Promise<Event> {
+    const existing = await this.eventRepository.findById(eventId);
+    if (!existing) {
+      throw new EventNotFoundError(eventId);
+    }
+    return existing;
   }
 
   private ensureFutureStartTime(startsAt: Date, now: Date): void {
