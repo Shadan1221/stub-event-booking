@@ -1,8 +1,9 @@
 import { z } from 'zod';
 import type { Clock } from '../domain/clock.js';
 import {
-  AppError,
+  EventAlreadyStartedError,
   EventCodeTakenError,
+  EventNotFoundError,
   ForbiddenError,
   ValidationError,
 } from '../domain/errors.js';
@@ -73,6 +74,16 @@ const searchEventsSchema = paginationSortSchema.extend({
   maxPrice: optionalPriceFilter,
   includePast: z.preprocess(parseBooleanFlag, z.boolean()),
 });
+
+const eventIdSchema = z.uuid('Invalid event ID');
+
+const updateEventSchema = createEventSchema
+  .omit({ seatsAvailable: true })
+  .partial()
+  .strict()
+  .refine((obj) => Object.keys(obj).length > 0, {
+    error: 'At least one editable field must be provided',
+  });
 
 /**
  * Coordinates event catalogue creation and lifecycle business rules.
@@ -152,8 +163,41 @@ export class EventService {
     return this.toPaginatedResponse(result.items, result.total, parsed.page, parsed.limit, now);
   }
 
-  update(_id: string, _input: unknown): Promise<EventDto> {
-    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'Update event not implemented'));
+  /**
+   * Updates event metadata and price without allowing direct inventory mutation or past moves.
+   */
+  async update(id: unknown, input: unknown): Promise<EventDto> {
+    const eventId = parseOrThrow(eventIdSchema, id, 'Invalid event ID');
+    const parsed = parseOrThrow(updateEventSchema, input, 'Invalid event update payload');
+    const now = this.clock.now();
+
+    if (parsed.startsAt && parsed.startsAt.getTime() <= now.getTime()) {
+      throw new ValidationError('Event start time must be in the future');
+    }
+
+    const existing = await this.eventRepository.findById(eventId);
+    if (!existing) {
+      throw new EventNotFoundError(eventId);
+    }
+    if (existing.startsAt.getTime() <= now.getTime()) {
+      throw new EventAlreadyStartedError('Cannot update an event that has already started');
+    }
+
+    if (parsed.code !== undefined && parsed.code !== existing.code) {
+      const taken = await this.eventRepository.findByCode(parsed.code);
+      if (taken) {
+        throw new EventCodeTakenError(parsed.code);
+      }
+    }
+
+    const updated = await this.eventRepository.update(eventId, {
+      ...parsed,
+      updatedAt: now,
+    });
+    if (!updated) {
+      throw new EventNotFoundError(eventId);
+    }
+    return toEventDto(updated, now);
   }
 
   private toPaginatedResponse(

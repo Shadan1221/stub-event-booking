@@ -1,7 +1,7 @@
 import { and, asc, count, desc, eq, gt, gte, ilike, isNull, lte, type SQL } from 'drizzle-orm';
 import type { AppDatabase } from '../db/drizzle.js';
 import { events } from '../db/schema.js';
-import { AppError, EventCodeTakenError } from '../domain/errors.js';
+import { EventCodeTakenError } from '../domain/errors.js';
 import type { Event } from '../domain/event.js';
 import type {
   CreateEventInput,
@@ -39,12 +39,40 @@ export class PgEventRepository implements EventRepository {
     return row ?? null;
   }
 
-  findById(_id: string): Promise<Event | null> {
-    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'Find event by id not implemented'));
+  async findById(id: string): Promise<Event | null> {
+    const [row] = await this.db
+      .select()
+      .from(events)
+      .where(and(eq(events.id, id), isNull(events.deletedAt)))
+      .limit(1);
+    return row ?? null;
   }
 
-  update(_id: string, _input: UpdateEventInput): Promise<Event | null> {
-    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'Update event not implemented'));
+  async update(id: string, input: UpdateEventInput): Promise<Event | null> {
+    try {
+      const [updated] = await this.db
+        .update(events)
+        .set({
+          ...(input.code !== undefined ? { code: input.code } : {}),
+          ...(input.name !== undefined ? { name: input.name } : {}),
+          ...(input.venue !== undefined ? { venue: input.venue } : {}),
+          ...(input.category !== undefined ? { category: input.category } : {}),
+          ...(input.startsAt !== undefined ? { startsAt: input.startsAt } : {}),
+          ...(input.ticketPricePaise !== undefined
+            ? { ticketPricePaise: input.ticketPricePaise }
+            : {}),
+          updatedAt: input.updatedAt,
+        })
+        .where(and(eq(events.id, id), isNull(events.deletedAt)))
+        .returning();
+
+      return updated ?? null;
+    } catch (err) {
+      if (isPgUniqueViolation(err) && input.code) {
+        throw new EventCodeTakenError(input.code);
+      }
+      throw err;
+    }
   }
 
   async listUpcoming(options: ListUpcomingOptions): Promise<PaginatedEvents> {
