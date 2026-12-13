@@ -1,6 +1,11 @@
 import { z } from 'zod';
 import type { Clock } from '../domain/clock.js';
-import { EventCodeTakenError, ForbiddenError, ValidationError } from '../domain/errors.js';
+import {
+  AppError,
+  EventCodeTakenError,
+  ForbiddenError,
+  ValidationError,
+} from '../domain/errors.js';
 import { normalizeEventCode, toEventDto, type Event, type EventDto } from '../domain/event.js';
 import type { UserRole } from '../domain/user.js';
 import { parseOrThrow } from '../domain/validation.js';
@@ -145,6 +150,10 @@ export class EventService {
     });
 
     return this.toPaginatedResponse(result.items, result.total, parsed.page, parsed.limit, now);
+  }
+
+  update(_id: string, _input: unknown): Promise<EventDto> {
+    return Promise.reject(new AppError(501, 'NOT_IMPLEMENTED', 'Update event not implemented'));
   }
 
   private toPaginatedResponse(

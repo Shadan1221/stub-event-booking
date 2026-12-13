@@ -12,6 +12,16 @@ export interface CreateEventInput {
   seatsAvailable: number;
 }
 
+export interface UpdateEventInput {
+  code?: string;
+  name?: string;
+  venue?: string;
+  category?: EventCategory;
+  startsAt?: Date;
+  ticketPricePaise?: number;
+  updatedAt: Date;
+}
+
 export interface ListUpcomingOptions {
   now: Date;
   page: number;
@@ -43,8 +53,10 @@ export interface EventListResult {
 }
 
 export interface EventRepository {
+  findById(id: string): Promise<Event | null>;
   findByCode(code: string): Promise<Event | null>;
   create(input: CreateEventInput): Promise<Event>;
+  update(id: string, input: UpdateEventInput): Promise<Event | null>;
   listUpcoming(options: ListUpcomingOptions): Promise<PaginatedEvents>;
   searchEvents(options: SearchEventsOptions): Promise<PaginatedEvents>;
 }

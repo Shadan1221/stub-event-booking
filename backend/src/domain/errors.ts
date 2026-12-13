@@ -54,8 +54,20 @@ export class EventCodeTakenError extends ConflictError {
   }
 }
 
+export class EventAlreadyStartedError extends ConflictError {
+  constructor(message = 'Event has already started') {
+    super('EVENT_ALREADY_STARTED', message);
+  }
+}
+
 export class NotFoundError extends AppError {
   constructor(message = 'Resource not found', code = 'NOT_FOUND') {
     super(404, code, message);
+  }
+}
+
+export class EventNotFoundError extends NotFoundError {
+  constructor(id: string) {
+    super(`Event ${id} not found`, 'EVENT_NOT_FOUND');
   }
 }

@@ -8,11 +8,16 @@ import type {
   ListUpcomingOptions,
   PaginatedEvents,
   SearchEventsOptions,
+  UpdateEventInput,
 } from '../../src/repositories/eventRepository.js';
 import { EventService } from '../../src/services/eventService.js';
 
 class FakeEventRepository implements EventRepository {
   public readonly events: Event[] = [];
+
+  findById(id: string): Promise<Event | null> {
+    return Promise.resolve(this.events.find((e) => e.id === id) ?? null);
+  }
 
   findByCode(code: string): Promise<Event | null> {
     return Promise.resolve(this.events.find((e) => e.code === code) ?? null);
@@ -45,6 +50,10 @@ class FakeEventRepository implements EventRepository {
       items: filtered.slice(start, start + options.limit),
       total: filtered.length,
     });
+  }
+
+  update(_id: string, _input: UpdateEventInput): Promise<Event | null> {
+    return Promise.resolve(null);
   }
 }
 

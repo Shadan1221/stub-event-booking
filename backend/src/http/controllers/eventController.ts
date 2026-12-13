@@ -19,4 +19,8 @@ export class EventController {
     const created = await this.eventService.create(req.body);
     res.status(201).json(created);
   };
+
+  readonly update: RequestHandler = (_req, res) => {
+    res.status(501).json({ error: { code: 'NOT_IMPLEMENTED', message: 'Not implemented' } });
+  };
 }
