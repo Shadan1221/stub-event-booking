@@ -31,7 +31,21 @@ export interface BookingListResult {
   limit: number;
 }
 
+export interface CancelAtomicInput {
+  userId: string;
+  bookingId: string;
+  now: Date;
+}
+
+export type CancelAtomicResult =
+  | { outcome: 'cancelled'; record: BookingWithEvent }
+  | { outcome: 'not_found' }
+  | { outcome: 'forbidden' }
+  | { outcome: 'already_cancelled' }
+  | { outcome: 'already_started' };
+
 export interface BookingRepository {
   bookAtomic(input: BookAtomicInput): Promise<BookAtomicResult>;
   listByUser(options: ListUserBookingsOptions): Promise<PaginatedBookings>;
+  cancelAtomic(input: CancelAtomicInput): Promise<CancelAtomicResult>;
 }

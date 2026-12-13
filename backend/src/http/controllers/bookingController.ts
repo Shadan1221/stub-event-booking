@@ -18,4 +18,9 @@ export class BookingController {
     const result = await this.bookingService.listMyBookings(authenticatedUser(req).id, req.query);
     res.status(200).json(result);
   };
+
+  readonly cancel: RequestHandler = async (req, res) => {
+    const cancelled = await this.bookingService.cancel(authenticatedUser(req).id, req.params['id']);
+    res.status(200).json(cancelled);
+  };
 }

@@ -88,3 +88,15 @@ export class EventNotFoundError extends NotFoundError {
     super(`Event ${id} not found`, 'EVENT_NOT_FOUND');
   }
 }
+
+export class BookingNotFoundError extends NotFoundError {
+  constructor(id: string) {
+    super(`Booking ${id} not found`, 'BOOKING_NOT_FOUND');
+  }
+}
+
+export class BookingAlreadyCancelledError extends ConflictError {
+  constructor(id: string) {
+    super('BOOKING_ALREADY_CANCELLED', `Booking ${id} is already cancelled`);
+  }
+}

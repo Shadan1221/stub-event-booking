@@ -6,6 +6,8 @@ import type {
   BookAtomicInput,
   BookAtomicResult,
   BookingRepository,
+  CancelAtomicInput,
+  CancelAtomicResult,
   ListUserBookingsOptions,
   PaginatedBookings,
 } from '../../src/repositories/bookingRepository.js';
@@ -27,6 +29,10 @@ class FakeBookingRepository implements BookingRepository {
       items: filtered.slice(start, start + options.limit),
       total: filtered.length,
     });
+  }
+
+  cancelAtomic(_input: CancelAtomicInput): Promise<CancelAtomicResult> {
+    return Promise.resolve({ outcome: 'not_found' });
   }
 }
 

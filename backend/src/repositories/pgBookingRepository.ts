@@ -5,6 +5,8 @@ import type {
   BookAtomicInput,
   BookAtomicResult,
   BookingRepository,
+  CancelAtomicInput,
+  CancelAtomicResult,
   ListUserBookingsOptions,
   PaginatedBookings,
 } from './bookingRepository.js';
@@ -97,6 +99,10 @@ export class PgBookingRepository implements BookingRepository {
       items: rows,
       total: countRow?.total ?? 0,
     };
+  }
+
+  cancelAtomic(_input: CancelAtomicInput): Promise<CancelAtomicResult> {
+    return Promise.resolve({ outcome: 'not_found' });
   }
 
   private async diagnoseBookFailure(

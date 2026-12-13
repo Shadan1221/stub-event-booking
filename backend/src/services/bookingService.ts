@@ -77,4 +77,8 @@ export class BookingService {
       limit: parsed.limit,
     };
   }
+
+  cancel(_userId: string, _bookingId: unknown): Promise<BookingDto> {
+    return Promise.reject(new Error('Not implemented'));
+  }
 }
