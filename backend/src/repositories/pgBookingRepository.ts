@@ -1,7 +1,13 @@
 import { and, eq, gt, gte, isNull, sql } from 'drizzle-orm';
 import type { AppDatabase } from '../db/drizzle.js';
 import { bookings, events } from '../db/schema.js';
-import type { BookAtomicInput, BookAtomicResult, BookingRepository } from './bookingRepository.js';
+import type {
+  BookAtomicInput,
+  BookAtomicResult,
+  BookingRepository,
+  ListUserBookingsOptions,
+  PaginatedBookings,
+} from './bookingRepository.js';
 
 type DbTransaction = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 
@@ -58,6 +64,10 @@ export class PgBookingRepository implements BookingRepository {
         },
       };
     });
+  }
+
+  listByUser(_options: ListUserBookingsOptions): Promise<PaginatedBookings> {
+    return Promise.resolve({ items: [], total: 0 });
   }
 
   private async diagnoseBookFailure(

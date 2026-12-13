@@ -7,7 +7,7 @@ import {
   InsufficientSeatsError,
 } from '../domain/errors.js';
 import { parseOrThrow, strictPositiveIntSchema, uuidParamSchema } from '../domain/validation.js';
-import type { BookingRepository } from '../repositories/bookingRepository.js';
+import type { BookingListResult, BookingRepository } from '../repositories/bookingRepository.js';
 
 const eventIdSchema = uuidParamSchema('event ID');
 
@@ -49,5 +49,9 @@ export class BookingService {
       case 'booked':
         return toBookingDto(result.record, now);
     }
+  }
+
+  listMyBookings(_userId: string, _query: unknown): Promise<BookingListResult> {
+    return Promise.reject(new Error('Not implemented'));
   }
 }

@@ -13,4 +13,9 @@ export class BookingController {
     );
     res.status(201).json(booking);
   };
+
+  readonly listMine: RequestHandler = async (req, res) => {
+    const result = await this.bookingService.listMyBookings(authenticatedUser(req).id, req.query);
+    res.status(200).json(result);
+  };
 }

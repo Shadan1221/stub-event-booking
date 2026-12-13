@@ -11,6 +11,8 @@ import type {
   BookAtomicInput,
   BookAtomicResult,
   BookingRepository,
+  ListUserBookingsOptions,
+  PaginatedBookings,
 } from '../../src/repositories/bookingRepository.js';
 import { BookingService } from '../../src/services/bookingService.js';
 
@@ -52,6 +54,10 @@ class FakeBookingRepository implements BookingRepository {
         event: { ...event },
       },
     });
+  }
+
+  listByUser(_options: ListUserBookingsOptions): Promise<PaginatedBookings> {
+    return Promise.resolve({ items: [], total: 0 });
   }
 }
 
