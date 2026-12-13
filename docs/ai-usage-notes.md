@@ -44,3 +44,9 @@ This file tracks per-phase and per-slice factual collaboration notes (what the A
   - Zod 4 deprecations (`z.email()`, `z.treeifyError`), `express-rate-limit` v8 `limit` option, and `JwtPayload` index signature `any` leak fixed via Zod claim parsing.
   - Located Docker Desktop CLI under `%LOCALAPPDATA%\Programs\DockerDesktop\resources\bin` and started `stub-postgres`.
 - **Developer reviewed / changed**: Approved `fix(ci)` (`6867b20`, without co-author trailer), approved Slice 1 trailer progression (`yes to all for this slice`), and started Docker Desktop.
+
+## Phase 2 — Slice 2 (login and session access)
+
+OpenAI Codex compared the assignment and handoff with the tracked source, migrations, tests, workflow, README and local history. It drafted `implementation_plan.md`, including a change in slice order so event editing and deletion can be tested with persisted bookings. The developer requested a submission-readiness review and an original interface.
+
+Codex wrote the RED integration tests and the two middleware stubs. The tests use the dedicated PostgreSQL database, the existing password and token adapters, and a test-only admin route. The original backend baseline passed all 20 tests with 100% coverage of the configured domain and service files. With the new tests, Vitest reported 9 failed and 20 passed. The absent login and profile routes returned 404, and the protected test route returned 501. Commit and implementation review are pending.
