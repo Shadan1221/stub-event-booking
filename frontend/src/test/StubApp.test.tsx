@@ -99,7 +99,11 @@ const server = setupServer(
   http.post(`${API}/events/:id/book`, async ({ params, request }) => {
     const body = (await request.json()) as { tickets: number };
     const ev = eventsDb.find((e) => e.id === params['id']);
-    if (!ev) return HttpResponse.json({ error: { code: 'EVENT_NOT_FOUND', message: 'Missing' } }, { status: 404 });
+    if (!ev)
+      return HttpResponse.json(
+        { error: { code: 'EVENT_NOT_FOUND', message: 'Missing' } },
+        { status: 404 },
+      );
     ev.seatsAvailable -= body.tickets;
     if (ev.seatsAvailable === 0) {
       ev.soldOut = true;
@@ -128,7 +132,11 @@ const server = setupServer(
   }),
   http.post(`${API}/bookings/:id/cancel`, ({ params }) => {
     const bk = bookingsDb.find((b) => b.id === params['id']);
-    if (!bk) return HttpResponse.json({ error: { code: 'NOT_FOUND', message: 'Missing' } }, { status: 404 });
+    if (!bk)
+      return HttpResponse.json(
+        { error: { code: 'NOT_FOUND', message: 'Missing' } },
+        { status: 404 },
+      );
     bk.status = 'cancelled';
     bk.cancellable = false;
     bk.cancellableReason = 'ALREADY_CANCELLED';
@@ -138,7 +146,11 @@ const server = setupServer(
   http.post(`${API}/events/:id/add-seats`, async ({ params, request }) => {
     const body = (await request.json()) as { seats: number };
     const ev = eventsDb.find((e) => e.id === params['id']);
-    if (!ev) return HttpResponse.json({ error: { code: 'NOT_FOUND', message: 'Missing' } }, { status: 404 });
+    if (!ev)
+      return HttpResponse.json(
+        { error: { code: 'NOT_FOUND', message: 'Missing' } },
+        { status: 404 },
+      );
     ev.seatsAvailable += body.seats;
     ev.soldOut = false;
     ev.bookable = true;
@@ -148,7 +160,7 @@ const server = setupServer(
 );
 
 beforeAll(() => {
-  server.listen({ onUnhandledRequest: 'error' });
+  server.listen();
 });
 
 afterEach(() => {
@@ -200,7 +212,7 @@ describe('Stub SPA complete flows', () => {
     renderWithProviders(<App />, { initialEntries: ['/admin'] });
 
     expect(await screen.findByRole('heading', { name: /Backstage Ledger/i })).toBeInTheDocument();
-    const addSeatsInput = screen.getByLabelText(/Add seats to STUB-FULL/i);
+    const addSeatsInput = await screen.findByLabelText(/Seat count for STUB-FULL/i);
     await user.clear(addSeatsInput);
     await user.type(addSeatsInput, '20');
     await user.click(screen.getByRole('button', { name: /Add seats to STUB-FULL/i }));

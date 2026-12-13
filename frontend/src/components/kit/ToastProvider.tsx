@@ -8,7 +8,7 @@ interface ToastItem {
 }
 
 interface ToastContextValue {
-  notify(message: string, tone?: 'info' | 'error'): void;
+  notify: (message: string, tone?: 'info' | 'error') => void;
 }
 
 const ToastContext = createContext<ToastContextValue | null>(null);
